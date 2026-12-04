@@ -75,7 +75,7 @@ export function Header() {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-50 h-16 bg-white border-b border-[#C3D6EA] relative before:content-[''] before:hidden lg:before:block before:absolute before:inset-y-0 before:left-0 before:w-1/2 before:bg-[#081A33] before:-z-10">
+    <header className="sticky top-0 z-50 h-16 bg-white border-b border-[#C3D6EA]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#0B6CB8] focus:text-white focus:font-semibold"
@@ -87,12 +87,12 @@ export function Header() {
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="bg-[#081A33] text-white px-3 sm:px-4 lg:px-6 flex items-center min-w-0 lg:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#45BCFF]"
+          className="px-3 sm:px-4 lg:px-6 flex items-center min-w-0 lg:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#45BCFF]"
         >
           <img
-            src="/images/logo-badge.png"
-            alt="Paul's Roofing — Roofing New Brunswick, One Sheet at a Time"
-            className="h-10 sm:h-12 w-auto object-contain"
+            src="/images/logo-clean.png"
+            alt="Paul's Roofing"
+            className="h-12 sm:h-14 w-auto object-contain"
           />
         </Link>
 

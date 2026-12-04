@@ -92,7 +92,7 @@ export function Footer() {
                     className="inline-flex items-center gap-2 hover:text-white hover:underline transition-colors"
                   >
                     <Phone className="w-4 h-4 text-[#45BCFF] shrink-0" />
-                    Call {CONTACT.phoneDisplay}
+                    {CONTACT.phoneDisplay}
                   </a>
                 </li>
                 <li>
@@ -128,9 +128,16 @@ export function Footer() {
                 <Clock className="w-3.5 h-3.5 text-[#F5C451]" />
                 BUSINESS HOURS
               </h4>
-              <p className="mt-4 text-sm text-[#C9DDF3] leading-relaxed">
-                {CONTACT.hours}
-              </p>
+              <div className="mt-4 space-y-3 text-sm text-[#C9DDF3] leading-relaxed">
+                <p>
+                  <span className="block font-semibold text-white">Quotes &amp; installs</span>
+                  <span className="block">Mon–Fri 6 a.m. – 7 p.m.</span>
+                </p>
+                <p>
+                  <span className="block font-semibold text-white">Emergency leaks</span>
+                  <span className="block">Call anytime, 24/7</span>
+                </p>
+              </div>
             </div>
           </div>
 

@@ -161,17 +161,41 @@ export function QuoteSection() {
           town,
         }),
       });
-      const data = await res.json();
+      // The endpoint may not exist yet (404 HTML) — never let a bad parse
+      // kill the browser fallback below.
+      let data: {
+        ok?: boolean;
+        referenceId?: string;
+        emailDispatched?: boolean;
+        recipient?: string;
+        message?: string;
+        error?: string;
+      } = { ok: false };
+      try {
+        const parsed: unknown = await res.json();
+        if (parsed && typeof parsed === "object") {
+          data = parsed as typeof data;
+        }
+      } catch {
+        // Keep the default; the browser fallback below still runs.
+      }
       if (!res.ok || !data.ok) {
-        setErrorMsg(
-          data.error ||
-            `Unable to send your quote request. Please call ${CONTACT.phoneDisplay} or email ${CONTACT.email}.`
-        );
-        return;
+        // Server unavailable — fall through to the browser Web3Forms
+        // attempt with a client-generated reference id, instead of
+        // erroring out and stranding the request.
+        data = {
+          ok: true,
+          referenceId: `PR-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+          emailDispatched: false,
+          message: "",
+        };
+      }
+      if (!data.referenceId) {
+        data.referenceId = `PR-${Date.now().toString(36).toUpperCase().slice(-6)}`;
       }
 
       let emailDispatched = Boolean(data.emailDispatched);
-      let message: string = data.message;
+      let message: string = data.message || "";
       const recipient: string = data.recipient || CONTACT.email;
 
       // Web3Forms free keys are designed for direct browser requests
@@ -232,13 +256,17 @@ export function QuoteSection() {
               emailDispatched = true;
               message =
                 urgency === "emergency"
-                  ? `Urgent request ${data.referenceId} sent for ${name}. For an active leak right now, please also call ${CONTACT.phoneDisplay} — Paul answers 24/7.`
+                  ? `Urgent request ${data.referenceId} sent for ${name}. For an active leak right now, please also call Paul — he answers 24/7.`
                   : `Quote request ${data.referenceId} sent for ${name}. Paul will follow up during business hours (Mon–Fri 6 a.m.–7 p.m.).`;
             }
           } catch {
             // Keep logged server reference and show mailto fallback
           }
         }
+      }
+
+      if (!emailDispatched && !message) {
+        message = `Quote request ${data.referenceId} could not be sent automatically. Please call Paul or send him an email instead.`;
       }
 
       const subject = `${urgency === "emergency" ? "[URGENT 24/7 EMERGENCY] " : "[Quote Request] "}${projectType} (${roofType}) — ${name}${town ? ` in ${town}` : ""} [${data.referenceId}]`;
@@ -268,7 +296,7 @@ export function QuoteSection() {
       });
     } catch {
       setErrorMsg(
-        `Network error sending your request. Please call ${CONTACT.phoneDisplay} or email ${CONTACT.email}.`
+        `Network error sending your request. Please call Paul or send him an email instead.`
       );
     } finally {
       setSubmitting(false);
