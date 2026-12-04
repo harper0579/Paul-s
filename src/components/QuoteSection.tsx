@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
 import { useMapsStatus } from "../context/MapsStatusContext";
 import { usePlacesAutocomplete } from "../hooks/usePlacesAutocomplete";
@@ -97,6 +97,13 @@ export function QuoteSection() {
     subject: string;
     body: string;
   } | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(""), 6000);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
 
   useEffect(() => {
     if (!routePrefill) return;
@@ -294,6 +301,9 @@ export function QuoteSection() {
         subject,
         body: bodyText,
       });
+      if (emailDispatched) {
+        setToastMessage(`Quote request successfully sent to ${recipient}!`);
+      }
     } catch {
       setErrorMsg(
         `Network error sending your request. Please call Paul or send him an email instead.`
@@ -711,7 +721,7 @@ export function QuoteSection() {
                   className="px-5 py-2.5 min-h-11 rounded-full bg-[#e2ebf3] hover:bg-[#d5e2ee] text-[#081A33] font-semibold text-sm border border-[#94a3b8] transition-all inline-flex items-center gap-2"
                 >
                   <Mail className="w-4 h-4 text-[#47617F]" />
-                  <span>Email: {CONTACT.email}</span>
+                  <span>Email Us</span>
                 </a>
               </div>
 
@@ -774,6 +784,7 @@ export function QuoteSection() {
                       body: confirmation.body,
                     });
                     setGmailSentNote(`Sent directly via your Gmail to ${confirmation.recipient}.`);
+                    setToastMessage(`Email successfully sent via Gmail to ${confirmation.recipient}!`);
                     setGmailConfirmOpen(false);
                   } catch (err) {
                     setGmailError(
@@ -790,6 +801,30 @@ export function QuoteSection() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-[70] max-w-md rounded-2xl bg-[#081A33] border border-[#38bdf8] text-white p-4 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-300"
+        >
+          <div className="w-9 h-9 rounded-xl bg-[#15803d] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h4 className="font-display text-sm font-bold text-white">Email Sent Successfully</h4>
+            <p className="text-xs text-[#bae6fd] truncate">{toastMessage}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastMessage("")}
+            className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer shrink-0"
+            aria-label="Dismiss toast"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
     </section>
