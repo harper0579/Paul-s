@@ -241,7 +241,8 @@ export function buildQuoteHtmlBody(record: QuoteRecord): string {
   const urgent = record.urgency === "emergency";
   return `<!doctype html><html><body style="margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef4f9;color:#081A33;">
 <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
-<div style="background:#081A33;color:#fff;border-radius:12px 12px 0 0;padding:20px 24px;">
+<div style="background:#ffffff;border:1px solid #C3D6EA;border-bottom:none;border-top-left-radius:12px;border-top-right-radius:12px;text-align:center;padding:16px;"><img src="https://paulroof.vercel.app/images/logo-clean.png" alt="Paul's Roofing" style="height:72px;width:auto;"></div>
+<div style="background:#081A33;color:#fff;border-left:1px solid #C3D6EA;border-right:1px solid #C3D6EA;padding:20px 24px;">
 <h1 style="margin:0;font-size:20px;">Paul's Roofing — ${urgent ? "24/7 Emergency Request" : "New Quote Request"}</h1>
 <p style="margin:6px 0 0;font-size:14px;color:#bae6fd;">Reference ${escapeHtml(record.id)} &middot; ${urgent ? "Call the homeowner now — active leak" : "Free quote request"}</p>
 </div>
