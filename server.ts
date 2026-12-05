@@ -369,6 +369,83 @@ async function startServer() {
     }
   });
 
+  app.post("/api/facebook/post", async (req, res) => {
+    const { message, imageUrl, pageAccessToken, pageId } = req.body ?? {};
+    if (!message) {
+      res.status(400).json({ ok: false, error: "Post message is required." });
+      return;
+    }
+    const token = pageAccessToken || process.env.FB_PAGE_ACCESS_TOKEN;
+    const pid = pageId || process.env.FB_PAGE_ID;
+
+    if (!token || !pid) {
+      res.json({
+        ok: true,
+        simulated: true,
+        message: "Post prepared successfully! (To publish live to Facebook automatically, provide Page Access Token and Page ID).",
+      });
+      return;
+    }
+
+    try {
+      const endpoint = imageUrl
+        ? `https://graph.facebook.com/v19.0/${pid}/photos`
+        : `https://graph.facebook.com/v19.0/${pid}/feed`;
+
+      const bodyData = imageUrl
+        ? { url: imageUrl, caption: message, access_token: token }
+        : { message, access_token: token };
+
+      const fbRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyData),
+      });
+      const fbData = await fbRes.json();
+      if (!fbRes.ok) {
+        throw new Error(fbData?.error?.message || `Facebook API error ${fbRes.status}`);
+      }
+      res.json({ ok: true, postId: fbData.id || fbData.post_id, message: "Published live to your Facebook Page successfully!" });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to publish to Facebook.",
+      });
+    }
+  });
+
+  app.post("/api/ai/social-post", async (req, res) => {
+    const { topic } = req.body ?? {};
+    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    if (!apiKey) {
+      const fallbacks: Record<string, string> = {
+        metal: "Looking to upgrade your New Brunswick home with a lifetime metal roof? 🏠✨ Paul's Roofing brings 30 years of expert craftsmanship, 40-yr paint warranties, and 7 gorgeous colours to Quispamsis, Saint John, and surrounding areas. Get a free quote today! 📞 (506) 271-4162 #PaulsRoofing #MetalRoofing #NewBrunswick #Quispamsis",
+        emergency: "New Brunswick winter storms can bring unexpected roof leaks and ice dams. ❄️💧 Paul's Roofing answers 24/7 for emergency repairs across Southern NB. Don't wait for water damage — call Paul anytime at (506) 271-4162! #EmergencyRoofRepair #SaintJohn #RoofLeak #PaulsRoofing",
+        shingles: "Upgrading your roof with top-quality architectural shingles from IKO & BP? 🏡 Superior weather resistance, gorgeous designer colours, and maximum value. Contact Paul's Roofing for your free estimate! #ArchitecturalShingles #RoofReplacement #QuispamsisNB",
+        inspection: "Is your roof ready for Atlantic Canada weather? 🍂 Free roof inspections across Quispamsis, Rothesay, Saint John & Hampton. We check shingles, flashing, vents, and gutters before small issues become big leaks. Book your free quote! #RoofInspection #PaulsRoofing",
+      };
+      res.json({ ok: true, postText: fallbacks[topic] || fallbacks.metal });
+      return;
+    }
+
+    try {
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = `Write a professional, engaging Facebook post for "Paul's Roofing" (a trusted roofing contractor in Quispamsis and Southern New Brunswick, owned by Paul Carey, with 30 years experience). Topic: ${topic || "metal roofing and free quotes"}. Include emojis, relevant hashtags (#PaulsRoofing #Quispamsis #RoofingContractor), and a call to action with phone (506) 271-4162. Keep it under 200 words.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+      res.json({ ok: true, postText: response.text || "Professional roofing update from Paul's Roofing!" });
+    } catch {
+      res.json({
+        ok: true,
+        postText: "Protect your home with expert roofing in Quispamsis and Southern New Brunswick! 30 years experience, free quotes & 24/7 emergency leak repair. Call Paul: (506) 271-4162 #PaulsRoofing #Quispamsis",
+      });
+    }
+  });
+
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({

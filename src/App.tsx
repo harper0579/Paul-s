@@ -17,6 +17,7 @@ import { BlogSection } from "./components/BlogSection";
 import { QuoteSection } from "./components/QuoteSection";
 import { GmailWorkspaceSection } from "./components/GmailWorkspaceSection";
 import { SitemapGeneratorSection } from "./components/SitemapGeneratorSection";
+import { SocialPostStudio } from "./components/SocialPostStudio";
 import { Footer } from "./components/Footer";
 
 const MAPS_API_KEY =
@@ -164,6 +165,7 @@ export default function App() {
               <Route path="/blog/:slug" element={<BlogSection />} />
               <Route path="/quote" element={<QuoteSection />} />
               <Route path="/gmail" element={<GmailWorkspaceSection />} />
+              <Route path="/social" element={<SocialPostStudio />} />
               <Route path="/sitemap" element={<SitemapGeneratorSection />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
