@@ -8,7 +8,7 @@ const NAV_LINKS = [
   { to: "/our-work", label: "Our Work" },
   { to: "/about", label: "About & FAQ" },
   { to: "/blog", label: "Blog" },
-  { to: "/social", label: "Facebook Studio" },
+  { to: "/boss-quarters", label: "Boss's Quarters" },
 ] as const;
 
 const MOBILE_MENU_ITEMS = [
