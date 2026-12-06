@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -9,11 +9,16 @@ import { SERVICE_AREAS } from "./src/data/siteContent";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+dotenv.config({ path: [path.join(__dirname, ".env.development.local"), path.join(__dirname, ".env")], quiet: true });
+
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(__dirname, "data");
 const QUOTES_FILE = path.join(DATA_DIR, "quotes.json");
 const NEWSLETTER_FILE = path.join(DATA_DIR, "newsletter.json");
-const RECIPIENT_EMAIL = process.env.QUOTE_RECIPIENT_EMAIL || "paulcarey802@gmail.com";
+const RECIPIENT_EMAIL =
+  process.env.QUOTE_RECIPIENT_EMAIL_2?.trim() ||
+  process.env.QUOTE_RECIPIENT_EMAIL?.trim() ||
+  "paulcarey802@gmail.com";
 
 interface QuoteRecord {
   id: string;
