@@ -1,11 +1,53 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
 import { useMapsStatus } from "../context/MapsStatusContext";
 import { usePlacesAutocomplete } from "../hooks/usePlacesAutocomplete";
 import { getAccessToken, googleSignIn } from "../lib/gmailAuth";
 import { sendGmailMessage } from "../lib/gmailApi";
+import {
+  CALL_TIMES,
+  MAX_PHOTO_DATA_URL_CHARS,
+  MAX_PHOTOS,
+  ROOF_AGES,
+  ROOF_SIZES,
+  type QuotePhoto,
+} from "../lib/quoteEmail";
+import {
+  buildQuoteWeb3FormsFields,
+  getWeb3FormsAccessKey,
+  submitToWeb3Forms,
+} from "../lib/web3forms";
+
+async function downscalePhoto(file: File): Promise<QuotePhoto> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read image"));
+      el.src = objectUrl;
+    });
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+    ctx.drawImage(img, 0, 0, width, height);
+    let dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+    if (dataUrl.length > MAX_PHOTO_DATA_URL_CHARS) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.55);
+    }
+    return { name: file.name || "roof-photo.jpg", dataUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export interface QuotePrefill {
   urgency?: "standard" | "emergency";
@@ -74,11 +116,15 @@ export function QuoteSection() {
   const [urgency, setUrgency] = useState<"standard" | "emergency">("standard");
   const [projectType, setProjectType] = useState("");
   const [roofType, setRoofType] = useState("");
+  const [roofAge, setRoofAge] = useState("");
+  const [roofSize, setRoofSize] = useState("");
+  const [bestTimeToCall, setBestTimeToCall] = useState("");
   const [description, setDescription] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [town, setTown] = useState("");
+  const [photos, setPhotos] = useState<QuotePhoto[]>([]);
   const [townSuggestionsOpen, setTownSuggestionsOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -127,10 +173,15 @@ export function QuoteSection() {
       `Town: ${town || "Not provided"}`,
       `Project: ${projectType}`,
       `Roof: ${roofType}`,
+      roofAge ? `Roof Age: ${roofAge}` : "",
+      roofSize ? `Approx. Size: ${roofSize}` : "",
+      bestTimeToCall ? `Best Time to Call: ${bestTimeToCall}` : "",
       "",
       description || "No additional notes.",
-    ].join("\n");
-    return `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+    ]
+      .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
+      .join("\n");
+    return `${CONTACT.emailHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
       body
     )}`;
   }
@@ -161,11 +212,15 @@ export function QuoteSection() {
           urgency,
           projectType,
           roofType,
+          roofAge,
+          roofSize,
+          bestTimeToCall,
           description,
           name,
           phone,
           email,
           town,
+          photos,
         }),
       });
       // The endpoint may not exist yet (404 HTML) — never let a bad parse
@@ -203,63 +258,37 @@ export function QuoteSection() {
 
       let emailDispatched = Boolean(data.emailDispatched);
       let message: string = data.message || "";
-      const recipient: string = data.recipient || CONTACT.email;
+      const recipient: string =
+        data.recipient || CONTACT.emailHref.replace(/^mailto:/i, "");
 
       // Web3Forms free keys are designed for direct browser requests
       if (!emailDispatched) {
-        const accessKey =
-          (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ||
-          "f092d881-d9fe-4100-89cd-bf9879b1592f";
+        const accessKey = getWeb3FormsAccessKey(
+          import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined
+        );
 
         if (accessKey) {
           try {
-            const prefix =
-              urgency === "emergency" ? "[URGENT 24/7 EMERGENCY]" : "[Quote Request]";
-            const subject = `${prefix} ${projectType} (${roofType}) — ${name}${
-              town ? ` in ${town}` : ""
-            } [${data.referenceId}]`;
-
-            const web3Res = await fetch("https://api.web3forms.com/submit", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
+            const fields = buildQuoteWeb3FormsFields(
+              {
+                referenceId: data.referenceId,
+                urgency,
+                projectType,
+                roofType,
+                roofAge,
+                roofSize,
+                bestTimeToCall,
+                description,
+                name,
+                phone,
+                email,
+                town,
+                photosCount: photos.length,
               },
-              body: JSON.stringify({
-                access_key: accessKey,
-                subject,
-                from_name: name.trim(),
-                email: email.trim() || undefined,
-                phone: phone.trim(),
-                town: town.trim() || "Not provided",
-                urgency:
-                  urgency === "emergency"
-                    ? "24/7 Emergency Leak — Urgent"
-                    : "Standard Quote / Inspection",
-                project_type: projectType,
-                roof_type: roofType,
-                reference_id: data.referenceId,
-                message: [
-                  `Reference: ${data.referenceId}`,
-                  `Urgency: ${
-                    urgency === "emergency"
-                      ? "24/7 Emergency Leak — Urgent"
-                      : "Standard Quote / Inspection"
-                  }`,
-                  `Name: ${name.trim()}`,
-                  `Phone: ${phone.trim()}`,
-                  `Email: ${email.trim() || "Not provided"}`,
-                  `Town: ${town.trim() || "Not provided"}`,
-                  `Project Type: ${projectType}`,
-                  `Roof Type: ${roofType}`,
-                  "",
-                  "Job Details:",
-                  description.trim() || "No additional details provided.",
-                ].join("\n"),
-              }),
-            });
-            const web3Data = await web3Res.json().catch(() => ({}));
-            if (web3Res.ok && web3Data?.success) {
+              accessKey
+            );
+            const web3Result = await submitToWeb3Forms(fields);
+            if (web3Result.success) {
               emailDispatched = true;
               message =
                 urgency === "emergency"
@@ -286,6 +315,9 @@ export function QuoteSection() {
         `Town: ${town || "Not provided"}`,
         `Project: ${projectType}`,
         `Roof: ${roofType}`,
+        `Roof Age: ${roofAge || "Not provided"}`,
+        `Approx. Size: ${roofSize || "Not provided"}`,
+        `Best Time to Call: ${bestTimeToCall || "Anytime"}`,
         "",
         description || "No additional notes.",
       ].join("\n");
@@ -467,6 +499,10 @@ export function QuoteSection() {
                       onClick={() => {
                         setConfirmation(null);
                         setDescription("");
+                        setRoofAge("");
+                        setRoofSize("");
+                        setBestTimeToCall("");
+                        setPhotos([]);
                         setGmailSentNote("");
                         setGmailError("");
                       }}
@@ -587,6 +623,65 @@ export function QuoteSection() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="qRoofAge" className="block text-xs font-bold text-[#081A33] mb-1.5">
+                    Approx. roof age (optional)
+                  </label>
+                  <select
+                    id="qRoofAge"
+                    value={roofAge}
+                    onChange={(e) => setRoofAge(e.target.value)}
+                    className="w-full min-h-11 rounded-xl bg-[#f1f6fa] border border-[#94a3b8] px-3 py-2 text-sm text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                  >
+                    <option value="">Select age</option>
+                    {ROOF_AGES.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="qRoofSize" className="block text-xs font-bold text-[#081A33] mb-1.5">
+                    Approx. size (optional)
+                  </label>
+                  <select
+                    id="qRoofSize"
+                    value={roofSize}
+                    onChange={(e) => setRoofSize(e.target.value)}
+                    className="w-full min-h-11 rounded-xl bg-[#f1f6fa] border border-[#94a3b8] px-3 py-2 text-sm text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                  >
+                    <option value="">Select size</option>
+                    {ROOF_SIZES.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="qCallTime" className="block text-xs font-bold text-[#081A33] mb-1.5">
+                    Best time to call
+                  </label>
+                  <select
+                    id="qCallTime"
+                    value={bestTimeToCall}
+                    onChange={(e) => setBestTimeToCall(e.target.value)}
+                    className="w-full min-h-11 rounded-xl bg-[#f1f6fa] border border-[#94a3b8] px-3 py-2 text-sm text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                  >
+                    <option value="">Anytime</option>
+                    {CALL_TIMES.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="qDesc" className="block text-sm font-bold text-[#081A33] mb-2">
                   3 &middot; Tell us about the job
@@ -600,6 +695,61 @@ export function QuoteSection() {
                     placeholder="Roof size if you know it, what's leaking, timing — anything that helps."
                     className="w-full rounded-xl bg-transparent px-4 py-3 text-sm sm:text-base text-[#081A33] placeholder-[#47617F] focus:outline-none"
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#081A33] mb-1.5">
+                  Photos from the ground (optional, up to {MAX_PHOTOS})
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  {photos.length < MAX_PHOTOS && (
+                    <label className="inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl border border-[#94a3b8] bg-[#f4f8fb] hover:border-[#0B6CB8] text-xs font-semibold text-[#081A33] cursor-pointer">
+                      <Camera className="w-4 h-4 text-[#0B6CB8]" />
+                      <span>Add Photo</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        className="sr-only"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []).slice(
+                            0,
+                            MAX_PHOTOS - photos.length
+                          );
+                          e.target.value = "";
+                          if (files.length === 0) return;
+                          try {
+                            const converted = await Promise.all(files.map(downscalePhoto));
+                            setPhotos((prev) => [...prev, ...converted].slice(0, MAX_PHOTOS));
+                          } catch {
+                            setErrorMsg("One of those photos couldn't be processed. Try a JPEG or PNG.");
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                  {photos.map((photo, idx) => (
+                    <div
+                      key={`${photo.name}-${idx}`}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#C3D6EA] text-xs text-[#081A33]"
+                    >
+                      <img
+                        src={photo.dataUrl}
+                        alt={photo.name}
+                        className="w-6 h-6 rounded object-cover"
+                      />
+                      <span className="max-w-[120px] truncate">{photo.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${photo.name}`}
+                        onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-[#47617F] hover:text-red-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 

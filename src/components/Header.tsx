@@ -61,6 +61,13 @@ const MOBILE_MENU_ITEMS = [
     bgImage: "/images/menu-band-7.jpg",
     lightBg: true,
   },
+  {
+    to: "/boss-quarters",
+    label: "Boss's Quarters",
+    end: false,
+    bgImage: "/images/menu-band-1.jpg",
+    lightBg: false,
+  },
 ] as const;
 
 export function Header() {

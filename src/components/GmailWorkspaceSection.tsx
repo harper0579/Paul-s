@@ -69,7 +69,20 @@ const LABEL_TABS: Array<{ id: LabelFilter; label: string }> = [
   { id: "ALL", label: "All Mail" },
 ];
 
-export function GmailWorkspaceSection() {
+export interface GmailDraftPrefill {
+  to: string;
+  subject: string;
+  body: string;
+  nonce: number;
+}
+
+export function GmailWorkspaceSection({
+  embedded = false,
+  prefillDraft,
+}: {
+  embedded?: boolean;
+  prefillDraft?: GmailDraftPrefill | null;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [needsAuth, setNeedsAuth] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -86,6 +99,15 @@ export function GmailWorkspaceSection() {
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
   const [composeThreadId, setComposeThreadId] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!prefillDraft) return;
+    setComposeTo(prefillDraft.to);
+    setComposeSubject(prefillDraft.subject);
+    setComposeBody(prefillDraft.body);
+    setComposeThreadId(undefined);
+    setComposeOpen(true);
+  }, [prefillDraft]);
 
   const [pendingMutation, setPendingMutation] = useState<PendingMutation | null>(null);
   const [mutating, setMutating] = useState(false);
@@ -171,7 +193,7 @@ export function GmailWorkspaceSection() {
   }
 
   function openNewCompose() {
-    setComposeTo(CONTACT.email);
+    setComposeTo(CONTACT.emailHref.replace(/^mailto:/i, ""));
     setComposeSubject("Roofing inquiry — Paul's Roofing");
     setComposeBody("");
     setComposeThreadId(undefined);
@@ -262,18 +284,22 @@ export function GmailWorkspaceSection() {
   return (
     <section
       id="gmail"
-      className="scroll-mt-20 py-14 lg:py-16 bg-[#EFF5FB] border-t border-[#C3D6EA]"
+      className={
+        embedded
+          ? "p-5 sm:p-6 bg-white"
+          : "scroll-mt-20 py-14 lg:py-16 bg-[#EFF5FB] border-t border-[#C3D6EA]"
+      }
     >
-      <div className="max-w-6xl mx-auto px-4 lg:px-6">
+      <div className={embedded ? "w-full" : "max-w-6xl mx-auto px-4 lg:px-6"}>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-wider uppercase text-[#0B6CB8]">
               Gmail Workspace
             </p>
-            <h2 className="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-[#081A33]">
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#081A33]">
               Quote &amp; Customer Email Desk
             </h2>
-            <p className="mt-2 text-base text-[#47617F] max-w-2xl">
+            <p className="mt-1.5 text-sm sm:text-base text-[#47617F] max-w-2xl">
               Connect your Google account to read incoming quote inquiries, send direct replies or
               follow-ups, save drafts, and manage your Gmail inbox from one place.
             </p>
@@ -562,6 +588,21 @@ export function GmailWorkspaceSection() {
             </div>
 
             <div className="p-5 space-y-4">
+              {needsAuth && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+                  <span className="font-semibold">
+                    Sign in with Google to send or save this draft in Gmail.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isLoggingIn}
+                    onClick={handleLogin}
+                    className="px-3 py-1.5 rounded-lg bg-[#081A33] hover:bg-[#0B6CB8] text-white font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {isLoggingIn ? "Connecting..." : "Connect Gmail"}
+                  </button>
+                </div>
+              )}
               <div>
                 <label htmlFor="gmailTo" className="block text-xs font-bold text-[#081A33] mb-1">
                   To *

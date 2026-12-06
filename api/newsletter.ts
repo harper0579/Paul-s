@@ -49,7 +49,10 @@ export default async function handler(req: NewsletterRequest, res: NewsletterRes
     return;
   }
 
-  const recipient = process.env.QUOTE_RECIPIENT_EMAIL?.trim() || "Email Us";
+  const recipient =
+    process.env.QUOTE_RECIPIENT_EMAIL_2?.trim() ||
+    process.env.QUOTE_RECIPIENT_EMAIL?.trim() ||
+    "paulcarey802@gmail.com";
   let emailDispatched = false;
 
   const resendKey = process.env.RESEND_API_KEY?.trim();

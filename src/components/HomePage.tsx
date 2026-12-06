@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Check, Phone, ShieldAlert, Snowflake, Award, ShieldCheck, MapPin, Layers, PhoneCall, SearchCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Phone, ShieldAlert, Snowflake, PhoneCall, SearchCheck } from "lucide-react";
 import { Hero } from "./Hero";
 import { NewsletterSection } from "./NewsletterSection";
 import { SecondaryServicesGrid } from "./SecondaryServicesGrid";
@@ -19,39 +19,7 @@ export function HomePage() {
     <>
       <Hero />
 
-      <section className="py-12 lg:py-14 bg-[#F7FAFD] border-y border-[#E2ECF5]">
-        <div className="max-w-6xl mx-auto px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold tracking-wider uppercase text-[#0B6CB8]">
-                Why homeowners trust Paul
-              </p>
-              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#081A33]">
-                Why choose Paul&apos;s Roofing?
-              </h2>
-            </div>
-            <Link
-              to="/about"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0B6CB8] hover:underline whitespace-nowrap shrink-0"
-            >
-              Our 30-year story, areas &amp; FAQ
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="mt-7 overflow-hidden rounded-2xl border border-[#C3D6EA] bg-[#F4F9FD] shadow-sm">
-            <img
-              src="/images/why-choose-us.jpg"
-              alt="Why choose Paul's Roofing — Metal Roofing Specialists, Licensed & Insured, Locally Owned, and Premium Materials."
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="w-full h-auto block"
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-12 lg:py-14 bg-[#EFF5FB] border-b border-[#C3D6EA]">
+      <section className="py-12 lg:py-14 bg-[#EFF5FB] border-y border-[#C3D6EA]">
         <div className="max-w-6xl mx-auto px-4 lg:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>

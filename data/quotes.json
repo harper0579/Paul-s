@@ -1,0 +1,21 @@
+[
+  {
+    "urgency": "standard",
+    "projectType": "Replacement",
+    "roofType": "Metal",
+    "roofAge": "",
+    "roofSize": "",
+    "bestTimeToCall": "",
+    "description": "[TEST] Automated test quote email verification from Pauls Roofing site.",
+    "name": "Test Quote Verification",
+    "phone": "(506) 555-0199",
+    "email": "test@example.com",
+    "town": "Quispamsis, NB",
+    "photos": [],
+    "botcheck": false,
+    "id": "PR-B67GQN",
+    "emailDispatched": false,
+    "createdAt": "2026-12-06T01:36:21.119Z",
+    "status": "new"
+  }
+]

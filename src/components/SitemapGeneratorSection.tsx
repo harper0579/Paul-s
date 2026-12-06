@@ -107,7 +107,7 @@ export function SitemapGeneratorSection() {
                 Sitemap.xml Generator &amp; Crawl Index
               </h1>
               <p className="mt-2 text-sm sm:text-base text-[#47617F] max-w-3xl leading-relaxed">
-                Automatically indexes all 36 homeowner roofing handbook articles, service hubs, winter emergency
+                Automatically indexes all {ARTICLES.length} homeowner roofing handbook articles, service hubs, winter emergency
                 guidance, and Southern New Brunswick town service areas for Quispamsis, Rothesay, Saint John, and Hampton.
               </p>
             </div>

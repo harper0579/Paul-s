@@ -53,7 +53,10 @@ export default async function handler(req: QuotesRequest, res: QuotesResponse) {
     return;
   }
 
-  const recipient = process.env.QUOTE_RECIPIENT_EMAIL?.trim() || "paulcarey802@gmail.com";
+  const recipient =
+    process.env.QUOTE_RECIPIENT_EMAIL_2?.trim() ||
+    process.env.QUOTE_RECIPIENT_EMAIL?.trim() ||
+    "paulcarey802@gmail.com";
   const record: QuoteRecord = {
     ...validated.payload,
     id: buildQuoteReferenceId(),

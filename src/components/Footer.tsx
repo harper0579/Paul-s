@@ -4,8 +4,7 @@ import { CONTACT } from "../data/siteContent";
 
 export function Footer() {
   return (
-    <>
-      <footer className="relative bg-[#081A33] border-t border-[#1E3A5F] overflow-hidden text-[#C9DDF3] pt-12 pb-24 lg:pb-12">
+    <footer className="relative bg-[#081A33] border-t border-[#1E3A5F] overflow-hidden text-[#C9DDF3] py-12">
         {/* Full-width background graphic */}
         <div
           className="absolute inset-0 bg-cover bg-right bg-no-repeat pointer-events-none"
@@ -74,6 +73,11 @@ export function Footer() {
                 <li>
                   <Link to="/quote" className="hover:text-white hover:underline transition-colors">
                     Get a Quote
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/boss-quarters" className="hover:text-white hover:underline transition-colors">
+                    Boss&apos;s Quarters
                   </Link>
                 </li>
               </ul>
@@ -153,27 +157,5 @@ export function Footer() {
           </div>
         </div>
       </footer>
-
-      {/* Mobile Sticky Quick Contact Bar */}
-      <div
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-[#C3D6EA] px-3 py-2 flex gap-2.5"
-        role="navigation"
-        aria-label="Quick contact"
-      >
-        <a
-          href={CONTACT.phoneHref}
-          className="btn-call-glow flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 font-display text-sm font-extrabold tracking-tight"
-        >
-          <Phone className="w-4 h-4 text-[#45BCFF] drop-shadow-[0_0_6px_rgba(69,188,255,0.8)] shrink-0" />
-          Call Paul
-        </a>
-        <Link
-          to="/quote"
-          className="btn-quote-glow flex-1 inline-flex items-center justify-center min-h-11 px-4 font-display text-sm font-extrabold tracking-tight"
-        >
-          Free Quote
-        </Link>
-      </div>
-    </>
   );
 }

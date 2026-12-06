@@ -1,4 +1,8 @@
-const DEFAULT_WEB3FORMS_KEY = "f092d881-d9fe-4100-89cd-bf9879b1592f";
+import {
+  buildNewsletterWeb3FormsFields,
+  getWeb3FormsAccessKey,
+  submitToWeb3Forms,
+} from "./web3forms";
 
 export interface NewsletterResult {
   ok: boolean;
@@ -6,35 +10,17 @@ export interface NewsletterResult {
 }
 
 async function sendNewsletterViaWeb3Forms(email: string, source: string): Promise<boolean> {
-  const accessKey =
-    (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ||
-    DEFAULT_WEB3FORMS_KEY;
+  const accessKey = getWeb3FormsAccessKey(
+    import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined
+  );
 
   if (!accessKey) return false;
 
   try {
-    const res = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        access_key: accessKey,
-        subject: `[Seasonal Tips Signup] ${email}`,
-        from_name: "Paul's Roofing Website",
-        email,
-        source,
-        message: [
-          "New seasonal roofing tips subscriber:",
-          `Email: ${email}`,
-          `Source: ${source}`,
-          `Submitted: ${new Date().toISOString()}`,
-        ].join("\n"),
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    return Boolean(res.ok && data?.success);
+    const res = await submitToWeb3Forms(
+      buildNewsletterWeb3FormsFields(email, source, accessKey)
+    );
+    return res.success;
   } catch {
     return false;
   }
