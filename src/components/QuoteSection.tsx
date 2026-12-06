@@ -1,11 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, Camera, CheckCircle2, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, Loader2, Mail, MapPin, Phone, X } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
 import { useMapsStatus } from "../context/MapsStatusContext";
 import { usePlacesAutocomplete } from "../hooks/usePlacesAutocomplete";
-import { getAccessToken, googleSignIn } from "../lib/gmailAuth";
-import { sendGmailMessage } from "../lib/gmailApi";
 import {
   CALL_TIMES,
   MAX_PHOTO_DATA_URL_CHARS,
@@ -130,26 +128,11 @@ export function QuoteSection() {
   const [submitting, setSubmitting] = useState(false);
   const { hasApiKey, quotaExceeded } = useMapsStatus();
   const mapsAutocompleteActive = hasApiKey && !quotaExceeded;
-  const [gmailConfirmOpen, setGmailConfirmOpen] = useState(false);
-  const [gmailSending, setGmailSending] = useState(false);
-  const [gmailSentNote, setGmailSentNote] = useState("");
-  const [gmailError, setGmailError] = useState("");
   const [confirmation, setConfirmation] = useState<{
-    referenceId: string;
     message: string;
     emailDispatched: boolean;
-    recipient: string;
     mailtoHref: string;
-    subject: string;
-    body: string;
   } | null>(null);
-  const [toastMessage, setToastMessage] = useState("");
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(""), 6000);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
 
   useEffect(() => {
     if (!routePrefill) return;
@@ -257,9 +240,6 @@ export function QuoteSection() {
       }
 
       let emailDispatched = Boolean(data.emailDispatched);
-      let message: string = data.message || "";
-      const recipient: string =
-        data.recipient || CONTACT.emailHref.replace(/^mailto:/i, "");
 
       // Web3Forms free keys are designed for direct browser requests
       if (!emailDispatched) {
@@ -290,10 +270,6 @@ export function QuoteSection() {
             const web3Result = await submitToWeb3Forms(fields);
             if (web3Result.success) {
               emailDispatched = true;
-              message =
-                urgency === "emergency"
-                  ? `Urgent request ${data.referenceId} sent for ${name}. For an active leak right now, please also call Paul — he answers 24/7.`
-                  : `Quote request ${data.referenceId} sent for ${name}. Paul will follow up during business hours (Mon–Fri 6 a.m.–7 p.m.).`;
             }
           } catch {
             // Keep logged server reference and show mailto fallback
@@ -301,41 +277,18 @@ export function QuoteSection() {
         }
       }
 
-      if (!emailDispatched && !message) {
-        message = `Quote request ${data.referenceId} could not be sent automatically. Please call Paul or send him an email instead.`;
-      }
+      const message =
+        urgency === "emergency"
+          ? "Paul has been notified. For an active leak right now, please also call him directly — he answers 24/7."
+          : emailDispatched
+            ? "We've received your quote details. Paul will follow up during business hours (Mon–Fri, 6 a.m.–7 p.m.)."
+            : "Your request has been saved. Feel free to call Paul or send a quick email copy below.";
 
-      const subject = `${urgency === "emergency" ? "[URGENT 24/7 EMERGENCY] " : "[Quote Request] "}${projectType} (${roofType}) — ${name}${town ? ` in ${town}` : ""} [${data.referenceId}]`;
-      const bodyText = [
-        `Reference: ${data.referenceId}`,
-        `Urgency: ${urgency === "emergency" ? "24/7 Emergency Leak" : "Standard Quote / Inspection"}`,
-        `Name: ${name}`,
-        `Phone: ${phone}`,
-        `Email: ${email || "Not provided"}`,
-        `Town: ${town || "Not provided"}`,
-        `Project: ${projectType}`,
-        `Roof: ${roofType}`,
-        `Roof Age: ${roofAge || "Not provided"}`,
-        `Approx. Size: ${roofSize || "Not provided"}`,
-        `Best Time to Call: ${bestTimeToCall || "Anytime"}`,
-        "",
-        description || "No additional notes.",
-      ].join("\n");
-
-      setGmailSentNote("");
-      setGmailError("");
       setConfirmation({
-        referenceId: data.referenceId,
         message,
         emailDispatched,
-        recipient,
         mailtoHref: buildMailtoFallback(data.referenceId),
-        subject,
-        body: bodyText,
       });
-      if (emailDispatched) {
-        setToastMessage(`Quote request successfully sent to ${recipient}!`);
-      }
     } catch {
       setErrorMsg(
         `Network error sending your request. Please call Paul or send him an email instead.`
@@ -362,15 +315,8 @@ export function QuoteSection() {
           </h1>
           <div className="flex justify-center sm:justify-end">
             <p className="max-w-md text-[#2A3D57] text-sm sm:text-base leading-relaxed">
-              Tell us about the job and we&apos;ll send your request directly to{" "}
-              <a
-                href={CONTACT.emailHref}
-                className="text-[#081A33] font-semibold hover:text-[#0B6CB8] underline underline-offset-2"
-              >
-                {CONTACT.email}
-              </a>{" "}
-              with a reference number. Active leak right now? Select 24/7 Emergency below and call
-              anytime.
+              Tell us about the job and we&apos;ll send your request straight to Paul. Active leak
+              right now? Select 24/7 Emergency below and call anytime.
             </p>
           </div>
         </div>
@@ -432,27 +378,12 @@ export function QuoteSection() {
                 <div>
                   <h2 className="font-display text-xl font-bold text-[#081A33]">
                     {urgency === "emergency"
-                      ? "24/7 emergency request logged"
-                      : "Quote request received"}
+                      ? "Emergency request received"
+                      : "Thanks — your request has been sent"}
                   </h2>
                   <p className="mt-1.5 text-sm sm:text-base text-[#14532d]">
                     {confirmation.message}
                   </p>
-                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#cbead7] border border-[#86efac] px-3 py-1 text-xs font-semibold text-[#14532d] tabular-nums">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#15803d] shrink-0" />
-                    <span>
-                      Your reference is {confirmation.referenceId} &middot; Destination:{" "}
-                      {confirmation.recipient}
-                    </span>
-                  </p>
-                  {gmailSentNote && (
-                    <p className="mt-2 text-xs font-semibold text-[#15803d]">{gmailSentNote}</p>
-                  )}
-                  {gmailError && (
-                    <p className="mt-2 text-xs font-semibold text-[#B91C1C]" role="alert">
-                      {gmailError}
-                    </p>
-                  )}
                   <div className="mt-5 flex flex-wrap gap-3">
                     <a
                       href={CONTACT.phoneHref}
@@ -467,33 +398,9 @@ export function QuoteSection() {
                         className="btn-quote-glow inline-flex items-center gap-2 px-5 py-2.5 min-h-10 font-display text-sm font-extrabold"
                       >
                         <Mail className="w-4 h-4" />
-                        Email copy to Paul
+                        Email Paul
                       </a>
                     )}
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setGmailError("");
-                        try {
-                          let token = getAccessToken();
-                          if (!token) {
-                            const res = await googleSignIn();
-                            token = res.accessToken;
-                          }
-                          if (token) setGmailConfirmOpen(true);
-                        } catch (err) {
-                          setGmailError(
-                            err instanceof Error
-                              ? err.message
-                              : "Google sign-in is required to send via Gmail."
-                          );
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-10 rounded-full border border-[#94a3b8] bg-white hover:border-[#0B6CB8] text-sm font-semibold text-[#081A33] cursor-pointer"
-                    >
-                      <Send className="w-4 h-4" />
-                      Send via Gmail
-                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -503,8 +410,6 @@ export function QuoteSection() {
                         setRoofSize("");
                         setBestTimeToCall("");
                         setPhotos([]);
-                        setGmailSentNote("");
-                        setGmailError("");
                       }}
                       className="px-4 py-2.5 min-h-10 rounded-full border border-[#94a3b8] bg-[#e2ebf3] hover:bg-[#d5e2ee] text-sm font-semibold text-[#081A33] cursor-pointer"
                     >
@@ -880,103 +785,6 @@ export function QuoteSection() {
           )}
         </div>
       </div>
-
-      {gmailConfirmOpen && confirmation && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirmQuoteGmailTitle"
-          className="fixed inset-0 z-50 bg-[#050D20]/80 flex items-center justify-center p-4"
-        >
-          <div className="bg-white w-full max-w-md rounded-2xl border border-[#C3D6EA] p-6 space-y-4">
-            <h3
-              id="confirmQuoteGmailTitle"
-              className="font-display text-lg font-bold text-[#081A33]"
-            >
-              Send this quote request via your Gmail?
-            </h3>
-            <div className="text-sm text-[#2A3D57] space-y-1.5">
-              <p>
-                <strong className="text-[#081A33]">To:</strong> {confirmation.recipient}
-              </p>
-              <p>
-                <strong className="text-[#081A33]">Subject:</strong> {confirmation.subject}
-              </p>
-            </div>
-            <pre className="rounded-lg bg-[#EFF5FB] border border-[#C3D6EA] p-3 text-xs text-[#2A3D57] whitespace-pre-wrap max-h-40 overflow-y-auto font-sans">
-              {confirmation.body}
-            </pre>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                disabled={gmailSending}
-                onClick={() => setGmailConfirmOpen(false)}
-                className="px-4 py-2 min-h-10 rounded-lg border border-[#C3D6EA] text-sm font-semibold text-[#081A33] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={gmailSending}
-                onClick={async () => {
-                  const token = getAccessToken();
-                  if (!token) {
-                    setGmailConfirmOpen(false);
-                    setGmailError("Google session expired. Please click Send via Gmail again.");
-                    return;
-                  }
-                  setGmailSending(true);
-                  setGmailError("");
-                  try {
-                    await sendGmailMessage(token, {
-                      to: confirmation.recipient,
-                      subject: confirmation.subject,
-                      body: confirmation.body,
-                    });
-                    setGmailSentNote(`Sent directly via your Gmail to ${confirmation.recipient}.`);
-                    setToastMessage(`Email successfully sent via Gmail to ${confirmation.recipient}!`);
-                    setGmailConfirmOpen(false);
-                  } catch (err) {
-                    setGmailError(
-                      err instanceof Error ? err.message : "Failed to send email via Gmail."
-                    );
-                    setGmailConfirmOpen(false);
-                  } finally {
-                    setGmailSending(false);
-                  }
-                }}
-                className="px-5 py-2 min-h-10 rounded-lg bg-[#0E8FE8] hover:bg-[#0B6CB8] text-white font-display text-sm font-bold cursor-pointer disabled:opacity-60"
-              >
-                {gmailSending ? "Sending..." : "Confirm & Send"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 right-6 z-[70] max-w-md rounded-2xl bg-[#081A33] border border-[#38bdf8] text-white p-4 shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-300"
-        >
-          <div className="w-9 h-9 rounded-xl bg-[#15803d] flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h4 className="font-display text-sm font-bold text-white">Email Sent Successfully</h4>
-            <p className="text-xs text-[#bae6fd] truncate">{toastMessage}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage("")}
-            className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer shrink-0"
-            aria-label="Dismiss toast"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
     </section>
   );
 }

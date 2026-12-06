@@ -1,10 +1,25 @@
+import crypto from "node:crypto";
 import dotenv from "dotenv";
-import express from "express";
+import express, {
+  type NextFunction as ExpressNextFunction,
+  type Request as ExpressRequest,
+  type Response as ExpressResponse,
+} from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { ARTICLES } from "./src/data/articles";
 import { SERVICE_AREAS } from "./src/data/siteContent";
+import {
+  extractBearerToken,
+  hashPassword,
+  signBossToken,
+  validateNewPassword,
+  verifyBossToken,
+  verifyConstantTimePlaintext,
+  verifyPasswordHash,
+  type StoredBossCredential,
+} from "./src/lib/bossAuth";
 import {
   buildQuoteHtmlBody,
   buildQuoteReferenceId,
@@ -27,10 +42,56 @@ const DATA_DIR = path.resolve(__dirname, "data");
 const QUOTES_FILE = path.join(DATA_DIR, "quotes.json");
 const NEWSLETTER_FILE = path.join(DATA_DIR, "newsletter.json");
 const SCHEDULED_POSTS_FILE = path.join(DATA_DIR, "scheduled-posts.json");
+const BOSS_AUTH_FILE = path.join(DATA_DIR, "boss-auth.json");
+const BOSS_SESSION_SECRET =
+  process.env.BOSS_SESSION_SECRET?.trim() || crypto.randomBytes(32).toString("hex");
 const RECIPIENT_EMAIL =
   process.env.QUOTE_RECIPIENT_EMAIL_2?.trim() ||
   process.env.QUOTE_RECIPIENT_EMAIL?.trim() ||
   "paulcarey802@gmail.com";
+
+const loginFailures = new Map<string, { count: number; resetAt: number }>();
+
+function getEnvBossPassword(): string {
+  return process.env.BOSS_PASSWORD?.trim() || "";
+}
+
+function readBossCredential(): StoredBossCredential | null {
+  try {
+    if (!fs.existsSync(BOSS_AUTH_FILE)) return null;
+    const raw = fs.readFileSync(BOSS_AUTH_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Partial<StoredBossCredential>;
+    if (
+      typeof parsed?.salt === "string" &&
+      typeof parsed?.hash === "string" &&
+      parsed.salt.length > 0 &&
+      parsed.hash.length > 0
+    ) {
+      return {
+        salt: parsed.salt,
+        hash: parsed.hash,
+        createdAt: typeof parsed.createdAt === "string" ? parsed.createdAt : new Date().toISOString(),
+        updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : undefined,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isBossRequestAuthenticated(req: ExpressRequest): boolean {
+  const token = extractBearerToken(req.headers.authorization);
+  return verifyBossToken(token, BOSS_SESSION_SECRET);
+}
+
+function requireBossAuth(req: ExpressRequest, res: ExpressResponse, next: ExpressNextFunction): void {
+  if (!isBossRequestAuthenticated(req)) {
+    res.status(401).json({ ok: false, error: "Boss's Quarters sign-in required." });
+    return;
+  }
+  next();
+}
 
 export type LeadStatus = "new" | "contacted" | "quoted" | "archived";
 
@@ -403,7 +464,159 @@ async function startServer() {
     res.json({ ok: true, service: "pauls-roofing", recipient: RECIPIENT_EMAIL });
   });
 
-  app.get("/api/quotes", (_req, res) => {
+  app.get("/api/boss/auth/status", (req, res) => {
+    const envConfigured = Boolean(getEnvBossPassword());
+    const hasStored = Boolean(readBossCredential());
+    res.json({
+      ok: true,
+      setupRequired: !envConfigured && !hasStored,
+      authenticated: isBossRequestAuthenticated(req),
+      envConfigured,
+    });
+  });
+
+  app.post("/api/boss/auth/setup", (req, res) => {
+    if (getEnvBossPassword() || readBossCredential()) {
+      res.status(409).json({
+        ok: false,
+        error: "A Boss's Quarters password has already been set.",
+      });
+      return;
+    }
+
+    const { password, confirmPassword } = req.body ?? {};
+    const validated = validateNewPassword(password, confirmPassword);
+    if (!validated.ok) {
+      res.status(400).json({ ok: false, error: validated.error });
+      return;
+    }
+
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const { salt, hash } = hashPassword(validated.password);
+      const record: StoredBossCredential = {
+        salt,
+        hash,
+        createdAt: new Date().toISOString(),
+      };
+      fs.writeFileSync(BOSS_AUTH_FILE, JSON.stringify(record, null, 2), {
+        encoding: "utf8",
+        flag: "wx",
+        mode: 0o600,
+      });
+      const token = signBossToken(BOSS_SESSION_SECRET);
+      res.status(201).json({ ok: true, token });
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (code === "EEXIST") {
+        res.status(409).json({
+          ok: false,
+          error: "A Boss's Quarters password has already been set.",
+        });
+        return;
+      }
+      res.status(500).json({ ok: false, error: "Could not save password right now." });
+    }
+  });
+
+  app.post("/api/boss/auth/login", (req, res) => {
+    const clientIp = req.ip || "local";
+    const now = Date.now();
+    const record = loginFailures.get(clientIp);
+    if (record && record.resetAt > now && record.count >= 10) {
+      res.status(429).json({
+        ok: false,
+        error: "Too many failed attempts. Please wait a few minutes and try again.",
+      });
+      return;
+    }
+
+    const { password } = req.body ?? {};
+    if (typeof password !== "string" || !password || password.length > 128) {
+      res.status(400).json({ ok: false, error: "Enter your password." });
+      return;
+    }
+
+    const envPassword = getEnvBossPassword();
+    let valid = false;
+
+    if (envPassword) {
+      valid = verifyConstantTimePlaintext(password, envPassword);
+    } else {
+      const stored = readBossCredential();
+      if (!stored) {
+        res.status(409).json({
+          ok: false,
+          error: "No Boss's Quarters password has been set yet.",
+        });
+        return;
+      }
+      valid = verifyPasswordHash(password, stored);
+    }
+
+    if (!valid) {
+      const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
+      loginFailures.set(clientIp, {
+        count: nextCount,
+        resetAt: record && record.resetAt > now ? record.resetAt : now + 15 * 60_000,
+      });
+      res.status(401).json({ ok: false, error: "Incorrect password." });
+      return;
+    }
+
+    loginFailures.delete(clientIp);
+    const token = signBossToken(BOSS_SESSION_SECRET);
+    res.json({ ok: true, token });
+  });
+
+  app.post("/api/boss/auth/change-password", requireBossAuth, (req, res) => {
+    if (getEnvBossPassword()) {
+      res.status(400).json({
+        ok: false,
+        error: "Password is controlled by the BOSS_PASSWORD environment setting.",
+      });
+      return;
+    }
+
+    const { currentPassword, newPassword, confirmPassword } = req.body ?? {};
+    if (typeof currentPassword !== "string" || !currentPassword) {
+      res.status(400).json({ ok: false, error: "Enter your current password." });
+      return;
+    }
+
+    const stored = readBossCredential();
+    if (!stored || !verifyPasswordHash(currentPassword, stored)) {
+      res.status(401).json({ ok: false, error: "Current password is incorrect." });
+      return;
+    }
+
+    const validated = validateNewPassword(newPassword, confirmPassword);
+    if (!validated.ok) {
+      res.status(400).json({ ok: false, error: validated.error });
+      return;
+    }
+
+    try {
+      const { salt, hash } = hashPassword(validated.password);
+      const updated: StoredBossCredential = {
+        salt,
+        hash,
+        createdAt: stored.createdAt,
+        updatedAt: new Date().toISOString(),
+      };
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(BOSS_AUTH_FILE, JSON.stringify(updated, null, 2), {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+      const token = signBossToken(BOSS_SESSION_SECRET);
+      res.json({ ok: true, token });
+    } catch {
+      res.status(500).json({ ok: false, error: "Could not update password." });
+    }
+  });
+
+  app.get("/api/quotes", requireBossAuth, (_req, res) => {
     const quotes = readQuotes().map((q) => ({
       ...q,
       photosCount: Array.isArray(q.photos) ? q.photos.length : 0,
@@ -412,7 +625,7 @@ async function startServer() {
     res.json({ ok: true, quotes });
   });
 
-  app.patch("/api/quotes/:id", (req, res) => {
+  app.patch("/api/quotes/:id", requireBossAuth, (req, res) => {
     const { id } = req.params;
     const body = req.body ?? {};
     const allowedStatuses: LeadStatus[] = ["new", "contacted", "quoted", "archived"];
@@ -432,7 +645,7 @@ async function startServer() {
     res.json({ ok: true, quote: existing[idx] });
   });
 
-  app.delete("/api/quotes/:id", (req, res) => {
+  app.delete("/api/quotes/:id", requireBossAuth, (req, res) => {
     const { id } = req.params;
     const existing = readQuotes();
     const filtered = existing.filter((q) => q.id !== id);
@@ -459,7 +672,9 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     };
 
-    const skipEmail = Boolean((req.body as { skipEmail?: unknown } | undefined)?.skipEmail);
+    const skipEmail =
+      Boolean((req.body as { skipEmail?: unknown } | undefined)?.skipEmail) &&
+      isBossRequestAuthenticated(req);
     if (!skipEmail) {
       try {
         record.emailDispatched = await dispatchToEmail(record);
@@ -504,11 +719,11 @@ async function startServer() {
     });
   });
 
-  app.get("/api/newsletter", (_req, res) => {
+  app.get("/api/newsletter", requireBossAuth, (_req, res) => {
     res.json({ ok: true, subscribers: readSubscribers() });
   });
 
-  app.delete("/api/newsletter/:id", (req, res) => {
+  app.delete("/api/newsletter/:id", requireBossAuth, (req, res) => {
     const { id } = req.params;
     const existing = readSubscribers();
     const filtered = existing.filter((s) => s.id !== id);
@@ -558,11 +773,11 @@ async function startServer() {
     }
   });
 
-  app.get("/api/facebook/scheduled", (_req, res) => {
+  app.get("/api/facebook/scheduled", requireBossAuth, (_req, res) => {
     res.json({ ok: true, posts: readScheduledPosts() });
   });
 
-  app.post("/api/facebook/scheduled", async (req, res) => {
+  app.post("/api/facebook/scheduled", requireBossAuth, async (req, res) => {
     const { message, imageUrl, scheduledFor, pageAccessToken, pageId } = req.body ?? {};
     if (typeof message !== "string" || !message.trim()) {
       res.status(400).json({ ok: false, error: "Post message is required." });
@@ -621,7 +836,7 @@ async function startServer() {
     });
   });
 
-  app.post("/api/facebook/scheduled/:id/publish", async (req, res) => {
+  app.post("/api/facebook/scheduled/:id/publish", requireBossAuth, async (req, res) => {
     const { id } = req.params;
     const { pageAccessToken, pageId } = req.body ?? {};
     const posts = readScheduledPosts();
@@ -662,7 +877,7 @@ async function startServer() {
     }
   });
 
-  app.delete("/api/facebook/scheduled/:id", (req, res) => {
+  app.delete("/api/facebook/scheduled/:id", requireBossAuth, (req, res) => {
     const { id } = req.params;
     const existing = readScheduledPosts();
     const filtered = existing.filter((p) => p.id !== id);
@@ -674,7 +889,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.post("/api/facebook/verify", async (req, res) => {
+  app.post("/api/facebook/verify", requireBossAuth, async (req, res) => {
     const { pageAccessToken, pageId } = req.body ?? {};
     const token = cleanField(pageAccessToken, 512) || process.env.FB_PAGE_ACCESS_TOKEN?.trim();
     const pid = cleanField(pageId, 128) || process.env.FB_PAGE_ID?.trim();
@@ -719,7 +934,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/facebook/post", async (req, res) => {
+  app.post("/api/facebook/post", requireBossAuth, async (req, res) => {
     const { message, imageUrl, pageAccessToken, pageId } = req.body ?? {};
     if (typeof message !== "string" || !message.trim()) {
       res.status(400).json({ ok: false, error: "Post message is required." });
@@ -776,7 +991,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/ai/social-post", async (req, res) => {
+  app.post("/api/ai/social-post", requireBossAuth, async (req, res) => {
     const { topic, customPrompt } = req.body ?? {};
     const customText = typeof customPrompt === "string" ? customPrompt.trim().slice(0, 400) : "";
     const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;

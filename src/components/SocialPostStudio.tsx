@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { GALLERY_ITEMS, CONTACT } from "../data/siteContent";
+import { useBossAuth } from "../context/BossAuthContext";
 
 async function downscaleSocialPhoto(file: File): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
@@ -86,6 +87,7 @@ const META_CREDS_STORAGE_KEY = "pauls_meta_page_creds";
 const LOCAL_QUEUE_STORAGE_KEY = "pauls_scheduled_fb_posts";
 
 export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
+  const { bossFetch } = useBossAuth();
   const [selectedTopic, setSelectedTopic] = useState("metal");
   const [postText, setPostText] = useState(
     "Looking to upgrade your New Brunswick home with a lifetime metal roof? 🏠✨ Paul's Roofing brings 30 years of expert craftsmanship, 40-yr paint warranties, and 7 gorgeous colours to Quispamsis, Saint John, and surrounding areas. Get a free quote today! 📞 (506) 271-4162 #PaulsRoofing #MetalRoofing #NewBrunswick #Quispamsis"
@@ -153,7 +155,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     async function loadQueue() {
       setQueueLoading(true);
       try {
-        const res = await fetch("/api/facebook/scheduled");
+        const res = await bossFetch("/api/facebook/scheduled");
         const data = await res.json();
         if (active && res.ok && data.ok && Array.isArray(data.posts)) {
           setScheduledQueue(data.posts);
@@ -180,7 +182,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [bossFetch]);
 
   function syncLocalQueue(next: ScheduledPost[]) {
     try {
@@ -195,7 +197,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     setGenerating(true);
     setPublishResult(null);
     try {
-      const res = await fetch("/api/ai/social-post", {
+      const res = await bossFetch("/api/ai/social-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -222,7 +224,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     setPublishResult(null);
     setVerifiedPageName("");
     try {
-      const res = await fetch("/api/facebook/verify", {
+      const res = await bossFetch("/api/facebook/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -260,7 +262,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     setPublishing(true);
     setPublishResult(null);
     try {
-      const res = await fetch("/api/facebook/post", {
+      const res = await bossFetch("/api/facebook/post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -311,7 +313,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     const scheduledFor = `${scheduleDate}T${scheduleTime}`;
 
     try {
-      const res = await fetch("/api/facebook/scheduled", {
+      const res = await bossFetch("/api/facebook/scheduled", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -370,7 +372,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
     setPublishingId(id);
     setPublishResult(null);
     try {
-      const res = await fetch(`/api/facebook/scheduled/${encodeURIComponent(id)}/publish`, {
+      const res = await bossFetch(`/api/facebook/scheduled/${encodeURIComponent(id)}/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -401,7 +403,7 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
 
   async function handleDeleteScheduled(id: string) {
     try {
-      await fetch(`/api/facebook/scheduled/${encodeURIComponent(id)}`, {
+      await bossFetch(`/api/facebook/scheduled/${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
     } catch {

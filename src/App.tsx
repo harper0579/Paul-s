@@ -18,6 +18,8 @@ import { QuoteSection } from "./components/QuoteSection";
 import { GmailWorkspaceSection } from "./components/GmailWorkspaceSection";
 import { SitemapGeneratorSection } from "./components/SitemapGeneratorSection";
 import { SocialPostStudio } from "./components/SocialPostStudio";
+import { BossAuthProvider } from "./context/BossAuthContext";
+import { BossAuthGate } from "./components/BossAuthGate";
 import { BossQuartersHub } from "./components/BossQuartersHub";
 import { Footer } from "./components/Footer";
 
@@ -135,46 +137,69 @@ export default function App() {
     <MapsStatusContext.Provider
       value={{ hasApiKey: Boolean(MAPS_API_KEY), quotaExceeded }}
     >
-      <OptionalMapsProvider>
-        <div className="min-h-screen flex flex-col bg-white text-[#2A3D57]">
-          {quotaExceeded && (
-            <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[60] shadow-sm">
-              <span>
-                Google Maps Platform quota reached. If you are the app owner, visit{" "}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold text-amber-950 hover:text-amber-800"
-                >
-                  maps developer site
-                </a>{" "}
-                for instructions to update your account.
-              </span>
-            </div>
-          )}
-          <ScrollAndHashManager />
-          <Header />
-          <main id="main-content" className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/services" element={<ServicesSection />} />
-              <Route path="/winter-help" element={<WinterHelpSection />} />
-              <Route path="/our-work" element={<WorkGallerySection />} />
-              <Route path="/about" element={<AboutAndAreasSection />} />
-              <Route path="/blog" element={<BlogSection />} />
-              <Route path="/blog/:slug" element={<BlogSection />} />
-              <Route path="/quote" element={<QuoteSection />} />
-              <Route path="/gmail" element={<GmailWorkspaceSection />} />
-              <Route path="/social" element={<SocialPostStudio />} />
-              <Route path="/boss-quarters" element={<BossQuartersHub />} />
-              <Route path="/sitemap" element={<SitemapGeneratorSection />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </main>
-          <Footer />
-        </div>
-      </OptionalMapsProvider>
+      <BossAuthProvider>
+        <OptionalMapsProvider>
+          <div className="min-h-screen flex flex-col bg-white text-[#2A3D57]">
+            {quotaExceeded && (
+              <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[60] shadow-sm">
+                <span>
+                  Google Maps Platform quota reached. If you are the app owner, visit{" "}
+                  <a
+                    href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-semibold text-amber-950 hover:text-amber-800"
+                  >
+                    maps developer site
+                  </a>{" "}
+                  for instructions to update your account.
+                </span>
+              </div>
+            )}
+            <ScrollAndHashManager />
+            <Header />
+            <main id="main-content" className="flex-1">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/services" element={<ServicesSection />} />
+                <Route path="/winter-help" element={<WinterHelpSection />} />
+                <Route path="/our-work" element={<WorkGallerySection />} />
+                <Route path="/about" element={<AboutAndAreasSection />} />
+                <Route path="/blog" element={<BlogSection />} />
+                <Route path="/blog/:slug" element={<BlogSection />} />
+                <Route path="/quote" element={<QuoteSection />} />
+                <Route
+                  path="/gmail"
+                  element={
+                    <BossAuthGate>
+                      <GmailWorkspaceSection />
+                    </BossAuthGate>
+                  }
+                />
+                <Route
+                  path="/social"
+                  element={
+                    <BossAuthGate>
+                      <SocialPostStudio />
+                    </BossAuthGate>
+                  }
+                />
+                <Route
+                  path="/boss-quarters"
+                  element={
+                    <BossAuthGate>
+                      <BossQuartersHub />
+                    </BossAuthGate>
+                  }
+                />
+                <Route path="/sitemap" element={<SitemapGeneratorSection />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </main>
+            <Footer />
+          </div>
+        </OptionalMapsProvider>
+      </BossAuthProvider>
     </MapsStatusContext.Provider>
   );
 }

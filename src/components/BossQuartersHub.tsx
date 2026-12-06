@@ -22,7 +22,10 @@ import {
   X,
   Send,
   MessageSquare,
+  Lock,
+  KeyRound,
 } from "lucide-react";
+import { useBossAuth } from "../context/BossAuthContext";
 import { GmailWorkspaceSection, type GmailDraftPrefill } from "./GmailWorkspaceSection";
 import { SocialPostStudio } from "./SocialPostStudio";
 
@@ -80,6 +83,16 @@ export function BossQuartersHub() {
   const [copiedAllEmails, setCopiedAllEmails] = useState(false);
   const [gmailPrefill, setGmailPrefill] = useState<GmailDraftPrefill | null>(null);
 
+  const { bossFetch, logout, changePassword, envConfigured } = useBossAuth();
+
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+
   const [manualModalOpen, setManualModalOpen] = useState(false);
   const [manualUrgency, setManualUrgency] = useState<"standard" | "emergency">("standard");
   const [manualProjectType, setManualProjectType] = useState("Replacement");
@@ -99,8 +112,8 @@ export function BossQuartersHub() {
 
     try {
       const [quotesRes, newsletterRes] = await Promise.all([
-        fetch("/api/quotes"),
-        fetch("/api/newsletter"),
+        bossFetch("/api/quotes"),
+        bossFetch("/api/newsletter"),
       ]);
 
       if (quotesRes.ok) {
@@ -127,7 +140,7 @@ export function BossQuartersHub() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [bossFetch]);
 
   useEffect(() => {
     loadHubData(false);
@@ -136,7 +149,7 @@ export function BossQuartersHub() {
   async function handleStatusChange(id: string, status: LeadStatus) {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)));
     try {
-      await fetch(`/api/quotes/${encodeURIComponent(id)}`, {
+      await bossFetch(`/api/quotes/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -150,7 +163,7 @@ export function BossQuartersHub() {
     const notes = notesDrafts[id] ?? "";
     setSavingNoteId(id);
     try {
-      const res = await fetch(`/api/quotes/${encodeURIComponent(id)}`, {
+      const res = await bossFetch(`/api/quotes/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes }),
@@ -168,7 +181,7 @@ export function BossQuartersHub() {
   async function handleDeleteLead(id: string) {
     setLeads((prev) => prev.filter((l) => l.id !== id));
     try {
-      await fetch(`/api/quotes/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await bossFetch(`/api/quotes/${encodeURIComponent(id)}`, { method: "DELETE" });
     } catch {
       loadHubData(true);
     }
@@ -177,7 +190,7 @@ export function BossQuartersHub() {
   async function handleDeleteSubscriber(id: string) {
     setSubscribers((prev) => prev.filter((s) => s.id !== id));
     try {
-      await fetch(`/api/newsletter/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await bossFetch(`/api/newsletter/${encodeURIComponent(id)}`, { method: "DELETE" });
     } catch {
       loadHubData(true);
     }
@@ -282,7 +295,7 @@ export function BossQuartersHub() {
 
     setManualSaving(true);
     try {
-      const res = await fetch("/api/quotes", {
+      const res = await bossFetch("/api/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -397,23 +410,48 @@ export function BossQuartersHub() {
               </p>
               <p className="text-xs text-[#C3D6EA]">Subscribers</p>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => loadHubData(true)}
                 disabled={refreshing}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white cursor-pointer transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 Refresh
               </button>
               <Link
                 to="/sitemap"
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-[#C3D6EA] hover:text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-[#C3D6EA] hover:text-white transition-colors"
               >
                 <Globe className="w-3.5 h-3.5 text-[#45BCFF]" />
                 SEO Sitemap
               </Link>
+              {!envConfigured && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPasswordError("");
+                    setPasswordSuccess("");
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmNewPassword("");
+                    setPasswordModalOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-[#C3D6EA] hover:text-white cursor-pointer transition-colors"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-[#45BCFF]" />
+                  Password
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 border border-white/20 text-xs font-bold text-white cursor-pointer transition-colors"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#45BCFF]" />
+                Lock
+              </button>
             </div>
           </div>
         </div>
@@ -1014,6 +1052,131 @@ export function BossQuartersHub() {
                   className="px-5 py-2 rounded-xl bg-[#0B6CB8] hover:bg-[#085A9C] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   {manualSaving ? "Saving..." : "Save Phone Lead"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {passwordModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="changePasswordTitle"
+          className="fixed inset-0 z-50 bg-[#050D20]/80 flex items-center justify-center p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-2xl border border-[#C3D6EA] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="changePasswordTitle" className="font-display text-lg font-bold text-[#081A33]">
+                Change Boss&apos;s Quarters Password
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(false)}
+                aria-label="Close password modal"
+                className="p-1.5 rounded-lg text-[#47617F] hover:bg-[#EFF5FB] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPasswordError("");
+                setPasswordSuccess("");
+                if (newPassword.length < 6) {
+                  setPasswordError("New password must be at least 6 characters.");
+                  return;
+                }
+                if (newPassword !== confirmNewPassword) {
+                  setPasswordError("New passwords do not match.");
+                  return;
+                }
+                setPasswordSaving(true);
+                try {
+                  const res = await changePassword(currentPassword, newPassword, confirmNewPassword);
+                  if (!res.ok) {
+                    setPasswordError(res.error || "Could not update password.");
+                    return;
+                  }
+                  setPasswordSuccess("Password updated.");
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmNewPassword("");
+                } finally {
+                  setPasswordSaving(false);
+                }
+              }}
+              className="space-y-3 text-sm"
+            >
+              <div>
+                <label htmlFor="bossCurrPass" className="block text-xs font-bold text-[#081A33] mb-1">
+                  Current Password
+                </label>
+                <input
+                  id="bossCurrPass"
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full rounded-xl border border-[#C3D6EA] bg-[#EFF5FB]/40 px-3 py-2 text-xs text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                />
+              </div>
+              <div>
+                <label htmlFor="bossNewPass" className="block text-xs font-bold text-[#081A33] mb-1">
+                  New Password
+                </label>
+                <input
+                  id="bossNewPass"
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className="w-full rounded-xl border border-[#C3D6EA] bg-[#EFF5FB]/40 px-3 py-2 text-xs text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                />
+              </div>
+              <div>
+                <label htmlFor="bossConfirmNewPass" className="block text-xs font-bold text-[#081A33] mb-1">
+                  Confirm New Password
+                </label>
+                <input
+                  id="bossConfirmNewPass"
+                  type="password"
+                  required
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="w-full rounded-xl border border-[#C3D6EA] bg-[#EFF5FB]/40 px-3 py-2 text-xs text-[#081A33] focus:outline-none focus:border-[#0B6CB8]"
+                />
+              </div>
+
+              {passwordError && (
+                <p className="text-xs font-bold text-red-700" role="alert">
+                  {passwordError}
+                </p>
+              )}
+              {passwordSuccess && (
+                <p className="text-xs font-bold text-emerald-700" role="status">
+                  {passwordSuccess}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={passwordSaving}
+                  onClick={() => setPasswordModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#C3D6EA] text-xs font-bold text-[#081A33] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={passwordSaving}
+                  className="px-5 py-2 rounded-xl bg-[#0B6CB8] hover:bg-[#085A9C] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {passwordSaving ? "Saving..." : "Update Password"}
                 </button>
               </div>
             </form>
