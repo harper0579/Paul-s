@@ -56,6 +56,12 @@ function getEnvBossPassword(): string {
   return process.env.BOSS_PASSWORD?.trim() || "";
 }
 
+function getEnvFbToken(): string | undefined {
+  const token = process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+  if (!token || token === "." || token.length < 10) return undefined;
+  return token;
+}
+
 function readBossCredential(): StoredBossCredential | null {
   try {
     if (!fs.existsSync(BOSS_AUTH_FILE)) return null;
@@ -368,7 +374,7 @@ async function dispatchToEmail(record: QuoteRecord): Promise<boolean> {
 }
 
 async function processDueScheduledPosts() {
-  const token = process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+  const token = getEnvFbToken();
   const pid = process.env.FB_PAGE_ID?.trim();
   if (!token || !pid) return;
 
@@ -788,7 +794,7 @@ async function startServer() {
       return;
     }
 
-    const token = cleanField(pageAccessToken, 512) || process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+    const token = cleanField(pageAccessToken, 512) || getEnvFbToken();
     const pid = cleanField(pageId, 128) || process.env.FB_PAGE_ID?.trim();
     const newPost: ScheduledFacebookPost = {
       id: `SCH-${Date.now().toString(36).toUpperCase().slice(-6)}`,
@@ -846,7 +852,7 @@ async function startServer() {
       return;
     }
 
-    const token = cleanField(pageAccessToken, 512) || process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+    const token = cleanField(pageAccessToken, 512) || getEnvFbToken();
     const pid = cleanField(pageId, 128) || process.env.FB_PAGE_ID?.trim();
     if (!token || !pid) {
       res.status(400).json({
@@ -891,7 +897,7 @@ async function startServer() {
 
   app.post("/api/facebook/verify", requireBossAuth, async (req, res) => {
     const { pageAccessToken, pageId } = req.body ?? {};
-    const token = cleanField(pageAccessToken, 512) || process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+    const token = cleanField(pageAccessToken, 512) || getEnvFbToken();
     const pid = cleanField(pageId, 128) || process.env.FB_PAGE_ID?.trim();
 
     if (!token || !pid) {
@@ -940,7 +946,7 @@ async function startServer() {
       res.status(400).json({ ok: false, error: "Post message is required." });
       return;
     }
-    const token = cleanField(pageAccessToken, 512) || process.env.FB_PAGE_ACCESS_TOKEN?.trim();
+    const token = cleanField(pageAccessToken, 512) || getEnvFbToken();
     const pid = cleanField(pageId, 128) || process.env.FB_PAGE_ID?.trim();
 
     if (!token || !pid) {
