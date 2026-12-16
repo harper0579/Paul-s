@@ -22,6 +22,7 @@ import { BossAuthProvider } from "./context/BossAuthContext";
 import { BossAuthGate } from "./components/BossAuthGate";
 import { BossQuartersHub } from "./components/BossQuartersHub";
 import { Footer } from "./components/Footer";
+import { ARTICLES } from "./data/articles";
 
 const MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || "";
@@ -75,6 +76,93 @@ function ScrollAndHashManager() {
 
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname, hash, navigate]);
+
+  return null;
+}
+
+const SITE_ORIGIN = "https://www.paulroofs.com";
+const DEFAULT_META = {
+  title: "Paul's Roofing | Metal & Shingle Roofing Quispamsis NB",
+  description:
+    "Metal roofing and IKO/BP shingles in Quispamsis, Saint John, Hampton and Southern New Brunswick. Free quotes, expert installation and 24/7 emergency leak repair.",
+};
+
+const ROUTE_META: Record<string, { title: string; description: string }> = {
+  "/services": {
+    title: "Roofing Services | Metal, Shingles & Repairs | Paul's Roofing",
+    description:
+      "Explore metal roofing, architectural shingles, soffit, fascia, gutters, chimney flashing and leak repair across Southern New Brunswick.",
+  },
+  "/winter-help": {
+    title: "Winter Roof Help & 24/7 Emergency Repairs | Paul's Roofing",
+    description:
+      "Ice dam help, snow rails, winter inspections and emergency leak repair for homes across Quispamsis, Rothesay, Saint John and Southern New Brunswick.",
+  },
+  "/our-work": {
+    title: "Our Roofing Work | Southern New Brunswick | Paul's Roofing",
+    description:
+      "See examples of metal roofing, roof replacements and exterior work completed by Paul's Roofing across Southern New Brunswick.",
+  },
+  "/about": {
+    title: "About Paul's Roofing | Service Areas & FAQs",
+    description:
+      "Learn about Paul's Roofing, the communities we serve and answers to common roofing questions for homeowners in Southern New Brunswick.",
+  },
+  "/blog": {
+    title: "Roofing Handbook | Advice for New Brunswick Homeowners",
+    description:
+      "Straight answers about metal roofs, shingles, ice dams, leaks, maintenance, costs and roofing contractors in Southern New Brunswick.",
+  },
+  "/quote": {
+    title: "Get a Free Roofing Quote | Paul's Roofing Quispamsis NB",
+    description:
+      "Request a free itemized roofing quote or 24/7 emergency leak repair from Paul's Roofing in Quispamsis and Southern New Brunswick.",
+  },
+};
+
+function setMetaContent(selector: string, content: string) {
+  const element = document.querySelector<HTMLMetaElement>(selector);
+  if (element) element.content = content;
+}
+
+function RouteMetadata() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const article = pathname.startsWith("/blog/")
+      ? ARTICLES.find((item) => `/blog/${item.id}` === pathname)
+      : undefined;
+    const meta = article
+      ? {
+          title: `${article.title} | Paul's Roofing`,
+          description: article.excerpt,
+        }
+      : ROUTE_META[pathname] ?? DEFAULT_META;
+    const canonicalPath = article ? `/blog/${article.id}` : pathname === "/" ? "/" : pathname;
+    const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
+    const isPrivate = ["/boss-quarters", "/gmail", "/social", "/sitemap"].some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+
+    document.title = meta.title;
+    setMetaContent('meta[name="description"]', meta.description);
+    setMetaContent('meta[property="og:title"]', meta.title);
+    setMetaContent('meta[property="og:description"]', meta.description);
+    setMetaContent('meta[property="og:url"]', canonicalUrl);
+    setMetaContent('meta[name="twitter:title"]', meta.title);
+    setMetaContent('meta[name="twitter:description"]', meta.description);
+
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = canonicalUrl;
+
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.name = "robots";
+      document.head.appendChild(robots);
+    }
+    robots.content = isPrivate ? "noindex, nofollow" : "index, follow";
+  }, [pathname]);
 
   return null;
 }
@@ -156,6 +244,7 @@ export default function App() {
                 </span>
               </div>
             )}
+            <RouteMetadata />
             <ScrollAndHashManager />
             <Header />
             <main id="main-content" className="flex-1">

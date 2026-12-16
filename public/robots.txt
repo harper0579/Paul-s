@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /boss-quarters
+Disallow: /gmail
+Disallow: /social
+
+Sitemap: https://www.paulroofs.com/sitemap.xml
