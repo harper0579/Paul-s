@@ -344,8 +344,8 @@ export default function App() {
             <RoutePrefetcher />
             <ScrollAndHashManager />
             <Header />
-            <main id="main-content" className="flex-1">
-              <Suspense fallback={<RouteLoadingFallback />}>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <main id="main-content" className="flex-1">
                 <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/services" element={<ServicesSection />} />
@@ -388,9 +388,9 @@ export default function App() {
                 <Route path="/sitemap" element={<SitemapGeneratorSection />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
-              </Suspense>
-            </main>
-            <Footer />
+              </main>
+              <Footer />
+            </Suspense>
           </div>
         </OptionalMapsProvider>
       </BossAuthProvider>
