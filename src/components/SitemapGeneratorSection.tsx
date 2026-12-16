@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Check, Copy, Download, ExternalLink, FileCode, Globe, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { ARTICLES } from "../data/articles";
 import { SERVICE_AREAS } from "../data/siteContent";
+import { ALL_LANDING_PAGES } from "../data/landingPages";
 
 export function SitemapGeneratorSection() {
   const [copied, setCopied] = useState(false);
@@ -33,11 +34,11 @@ export function SitemapGeneratorSection() {
       });
     }
 
-    for (const town of SERVICE_AREAS) {
+    for (const page of ALL_LANDING_PAGES) {
       list.push({
-        loc: `${origin}/about#areas`,
-        type: `Service Area (${town.town})`,
-        priority: "0.7",
+        loc: `${origin}${page.path}`,
+        type: page.kind === "service" ? `Service (${page.name})` : `Service Area (${page.town})`,
+        priority: "0.8",
         changefreq: "monthly",
       });
     }

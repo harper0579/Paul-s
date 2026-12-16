@@ -23,6 +23,8 @@ import { BossAuthGate } from "./components/BossAuthGate";
 import { BossQuartersHub } from "./components/BossQuartersHub";
 import { Footer } from "./components/Footer";
 import { ARTICLES } from "./data/articles";
+import { ALL_LANDING_PAGES, AREA_LANDING_PAGES, SERVICE_LANDING_PAGES } from "./data/landingPages";
+import { LandingPage } from "./components/LandingPage";
 
 const MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || "";
@@ -118,6 +120,42 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
     description:
       "Request a free itemized roofing quote or 24/7 emergency leak repair from Paul's Roofing in Quispamsis and Southern New Brunswick.",
   },
+  "/services/metal-roofing": {
+    title: "Metal Roofing | Southern New Brunswick | Paul's Roofing",
+    description: "Standing-seam metal roofing for homes across Quispamsis, Rothesay, Saint John, Hampton and Southern New Brunswick.",
+  },
+  "/services/roof-replacement": {
+    title: "Roof Replacement | Southern New Brunswick | Paul's Roofing",
+    description: "Roof replacement with clear, itemized plans for metal or architectural shingles across Southern New Brunswick.",
+  },
+  "/services/emergency-leak-repair": {
+    title: "24/7 Emergency Roof Leak Repair | Paul's Roofing",
+    description: "Emergency roof leak and storm-damage repair across Quispamsis, Rothesay, Saint John, Hampton and Southern New Brunswick.",
+  },
+  "/services/ice-dam-help": {
+    title: "Ice Dam Help | Southern New Brunswick | Paul's Roofing",
+    description: "Ice dam inspection, prevention and winter roof help for homes across Southern New Brunswick.",
+  },
+  "/areas/quispamsis": {
+    title: "Roofing in Quispamsis, NB | Paul's Roofing",
+    description: "Metal roofing, roof replacement, shingles, repairs and free inspections in Quispamsis, New Brunswick.",
+  },
+  "/areas/rothesay": {
+    title: "Roofing in Rothesay, NB | Paul's Roofing",
+    description: "Metal roofing, roof replacement, flashing, chimney repair and free inspections in Rothesay, New Brunswick.",
+  },
+  "/areas/saint-john": {
+    title: "Roofing in Saint John, NB | Paul's Roofing",
+    description: "Roof replacement, metal roofing, storm repairs and emergency leak service in Saint John, New Brunswick.",
+  },
+  "/areas/hampton": {
+    title: "Roofing in Hampton, NB | Paul's Roofing",
+    description: "Metal roofing, architectural shingles, roof replacement and inspections in Hampton, New Brunswick.",
+  },
+  "/areas/sussex": {
+    title: "Roofing in Sussex, NB | Paul's Roofing",
+    description: "Roof replacement, metal roofing, ice dam help and inspections in Sussex, New Brunswick.",
+  },
 };
 
 function setMetaContent(selector: string, content: string) {
@@ -129,10 +167,13 @@ function RouteMetadata() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    const landingPage = ALL_LANDING_PAGES.find((page) => page.path === pathname);
     const article = pathname.startsWith("/blog/")
       ? ARTICLES.find((item) => `/blog/${item.id}` === pathname)
       : undefined;
-    const meta = article
+    const meta = landingPage
+      ? { title: `${landingPage.title} | Paul's Roofing`, description: landingPage.description }
+      : article
       ? {
           title: `${article.title} | Paul's Roofing`,
           description: article.excerpt,
@@ -251,9 +292,15 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/services" element={<ServicesSection />} />
+                {SERVICE_LANDING_PAGES.map((page) => (
+                  <Route key={page.path} path={page.path} element={<LandingPage page={page} />} />
+                ))}
                 <Route path="/winter-help" element={<WinterHelpSection />} />
                 <Route path="/our-work" element={<WorkGallerySection />} />
                 <Route path="/about" element={<AboutAndAreasSection />} />
+                {AREA_LANDING_PAGES.map((page) => (
+                  <Route key={page.path} path={page.path} element={<LandingPage page={page} />} />
+                ))}
                 <Route path="/blog" element={<BlogSection />} />
                 <Route path="/blog/:slug" element={<BlogSection />} />
                 <Route path="/quote" element={<QuoteSection />} />

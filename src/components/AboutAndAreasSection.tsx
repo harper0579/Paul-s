@@ -9,6 +9,7 @@ import {
   TESTIMONIALS,
 } from "../data/siteContent";
 import { ServiceAreaMap } from "./ServiceAreaMap";
+import { AREA_LANDING_PAGES } from "../data/landingPages";
 
 export function AboutAndAreasSection() {
   const [openFaqSlug, setOpenFaqSlug] = useState<string | null>(FAQ_ITEMS[0].slug);
@@ -227,6 +228,17 @@ export function AboutAndAreasSection() {
                 </span>
               </button>
             ))}
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-[#C3D6EA] bg-white p-6">
+            <p className="text-xs font-bold tracking-wider uppercase text-[#0B6CB8]">Local roofing pages</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {AREA_LANDING_PAGES.map((page) => (
+                <Link key={page.path} to={page.path} className="font-semibold text-[#0B6CB8] hover:underline">
+                  Roofing in {page.town} <span aria-hidden="true">→</span>
+                </Link>
+              ))}
+            </div>
           </div>
 
           <div

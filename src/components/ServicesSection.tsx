@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Check, ArrowUpRight } from "lucide-react";
 import {
   CONTACT,
   METAL_COLOURS,
 } from "../data/siteContent";
+import { SERVICE_LANDING_PAGES } from "../data/landingPages";
 import { SecondaryServicesGrid } from "./SecondaryServicesGrid";
 
 export function ServicesSection() {
@@ -198,6 +199,25 @@ export function ServicesSection() {
 
           <div className="mt-8">
             <SecondaryServicesGrid variant="services" />
+          </div>
+
+          <div className="mt-8 rounded-2xl border border-[#C3D6EA] bg-white p-6 sm:p-8">
+            <p className="text-xs font-bold tracking-wider uppercase text-[#0B6CB8]">Go deeper</p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#081A33]">
+              Roofing help for the decision you&apos;re making
+            </h2>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {SERVICE_LANDING_PAGES.map((page) => (
+                <Link
+                  key={page.path}
+                  to={page.path}
+                  className="group rounded-xl border border-[#C3D6EA] bg-[#EFF5FB]/60 p-4 hover:border-[#0E8FE8] transition-colors"
+                >
+                  <span className="font-display font-bold text-[#081A33] group-hover:text-[#0B6CB8]">{page.name}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-[#47617F]">{page.description}</span>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
