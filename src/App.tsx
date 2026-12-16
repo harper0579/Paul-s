@@ -27,6 +27,12 @@ const SitemapGeneratorSection = lazy(() => import("./components/SitemapGenerator
 const SocialPostStudio = lazy(() => import("./components/SocialPostStudio"));
 const BossQuartersHub = lazy(() => import("./components/BossQuartersHub"));
 
+let articleChunkPromise: Promise<unknown> | undefined;
+
+function prefetchArticleChunk() {
+  articleChunkPromise ??= import("./data/articles");
+}
+
 const MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || "";
 
@@ -79,6 +85,26 @@ function ScrollAndHashManager() {
 
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname, hash, navigate]);
+
+  return null;
+}
+
+function RoutePrefetcher() {
+  useEffect(() => {
+    const prefetchFromIntent = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest<HTMLAnchorElement>('a[href^="/blog/"]');
+      if (link) prefetchArticleChunk();
+    };
+
+    document.addEventListener("pointerover", prefetchFromIntent, { passive: true });
+    document.addEventListener("focusin", prefetchFromIntent, { passive: true });
+    return () => {
+      document.removeEventListener("pointerover", prefetchFromIntent);
+      document.removeEventListener("focusin", prefetchFromIntent);
+    };
+  }, []);
 
   return null;
 }
@@ -315,6 +341,7 @@ export default function App() {
               </div>
             )}
             <RouteMetadata />
+            <RoutePrefetcher />
             <ScrollAndHashManager />
             <Header />
             <main id="main-content" className="flex-1">
