@@ -17,7 +17,6 @@ import { QuoteSection } from "./components/QuoteSection";
 import { BossAuthProvider } from "./context/BossAuthContext";
 import { BossAuthGate } from "./components/BossAuthGate";
 import { Footer } from "./components/Footer";
-import { ARTICLES } from "./data/articles";
 import { ALL_LANDING_PAGES, AREA_LANDING_PAGES, SERVICE_LANDING_PAGES } from "./data/landingPages";
 import { LandingPage } from "./components/LandingPage";
 import { SITE_ORIGIN } from "./lib/siteOrigin";
@@ -169,33 +168,9 @@ function RouteMetadata() {
 
   useEffect(() => {
     const landingPage = ALL_LANDING_PAGES.find((page) => page.path === pathname);
-    const article = pathname.startsWith("/blog/")
-      ? ARTICLES.find((item) => `/blog/${item.id}` === pathname)
-      : undefined;
-    const meta = landingPage
-      ? { title: `${landingPage.title} | Paul's Roofing`, description: landingPage.description }
-      : article
-      ? {
-          title: `${article.title} | Paul's Roofing`,
-          description: article.excerpt,
-        }
-      : ROUTE_META[pathname] ?? DEFAULT_META;
-    const canonicalPath = article ? `/blog/${article.id}` : pathname === "/" ? "/" : pathname;
-    const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
     const isPrivate = ["/boss-quarters", "/gmail", "/social", "/sitemap"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
     );
-
-    document.title = meta.title;
-    setMetaContent('meta[name="description"]', meta.description);
-    setMetaContent('meta[property="og:title"]', meta.title);
-    setMetaContent('meta[property="og:description"]', meta.description);
-    setMetaContent('meta[property="og:url"]', canonicalUrl);
-    setMetaContent('meta[name="twitter:title"]', meta.title);
-    setMetaContent('meta[name="twitter:description"]', meta.description);
-
-    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = canonicalUrl;
 
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robots) {
@@ -204,6 +179,51 @@ function RouteMetadata() {
       document.head.appendChild(robots);
     }
     robots.content = isPrivate ? "noindex, nofollow" : "index, follow";
+
+    const applyMetadata = (meta: { title: string; description: string }, canonicalPath = pathname) => {
+      const canonicalUrl = `${SITE_ORIGIN}${canonicalPath === "/" ? "/" : canonicalPath}`;
+      document.title = meta.title;
+      setMetaContent('meta[name="description"]', meta.description);
+      setMetaContent('meta[property="og:title"]', meta.title);
+      setMetaContent('meta[property="og:description"]', meta.description);
+      setMetaContent('meta[property="og:url"]', canonicalUrl);
+      setMetaContent('meta[name="twitter:title"]', meta.title);
+      setMetaContent('meta[name="twitter:description"]', meta.description);
+
+      const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (canonical) canonical.href = canonicalUrl;
+    };
+
+    if (landingPage) {
+      applyMetadata(
+        { title: `${landingPage.title} | Paul's Roofing`, description: landingPage.description },
+        landingPage.path
+      );
+      return;
+    }
+
+    if (!pathname.startsWith("/blog/")) {
+      applyMetadata(ROUTE_META[pathname] ?? DEFAULT_META);
+      return;
+    }
+
+    let cancelled = false;
+    void import("./data/articles").then(({ ARTICLES }) => {
+      if (cancelled) return;
+      const article = ARTICLES.find((item) => `/blog/${item.id}` === pathname);
+      if (article) {
+        applyMetadata(
+          { title: `${article.title} | Paul's Roofing`, description: article.excerpt },
+          `/blog/${article.id}`
+        );
+      } else {
+        applyMetadata(DEFAULT_META);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [pathname]);
 
   return null;
