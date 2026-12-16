@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { MapsStatusContext } from "./context/MapsStatusContext";
@@ -13,19 +13,20 @@ import { ServicesSection } from "./components/ServicesSection";
 import { WinterHelpSection } from "./components/WinterHelpSection";
 import { WorkGallerySection } from "./components/WorkGallerySection";
 import { AboutAndAreasSection } from "./components/AboutAndAreasSection";
-import { BlogSection } from "./components/BlogSection";
 import { QuoteSection } from "./components/QuoteSection";
-import { GmailWorkspaceSection } from "./components/GmailWorkspaceSection";
-import { SitemapGeneratorSection } from "./components/SitemapGeneratorSection";
-import { SocialPostStudio } from "./components/SocialPostStudio";
 import { BossAuthProvider } from "./context/BossAuthContext";
 import { BossAuthGate } from "./components/BossAuthGate";
-import { BossQuartersHub } from "./components/BossQuartersHub";
 import { Footer } from "./components/Footer";
 import { ARTICLES } from "./data/articles";
 import { ALL_LANDING_PAGES, AREA_LANDING_PAGES, SERVICE_LANDING_PAGES } from "./data/landingPages";
 import { LandingPage } from "./components/LandingPage";
 import { SITE_ORIGIN } from "./lib/siteOrigin";
+
+const BlogSection = lazy(() => import("./components/BlogSection").then((module) => ({ default: module.BlogSection })));
+const GmailWorkspaceSection = lazy(() => import("./components/GmailWorkspaceSection").then((module) => ({ default: module.GmailWorkspaceSection })));
+const SitemapGeneratorSection = lazy(() => import("./components/SitemapGeneratorSection").then((module) => ({ default: module.SitemapGeneratorSection })));
+const SocialPostStudio = lazy(() => import("./components/SocialPostStudio"));
+const BossQuartersHub = lazy(() => import("./components/BossQuartersHub"));
 
 const MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || "";
@@ -249,6 +250,14 @@ function OptionalMapsProvider({ children }: { children: ReactNode }) {
   );
 }
 
+function RouteLoadingFallback() {
+  return (
+    <section className="min-h-[50vh] flex items-center justify-center bg-[#EFF5FB] px-4">
+      <p className="text-sm font-semibold text-[#47617F]">Loading page…</p>
+    </section>
+  );
+}
+
 export default function App() {
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
@@ -289,7 +298,8 @@ export default function App() {
             <ScrollAndHashManager />
             <Header />
             <main id="main-content" className="flex-1">
-              <Routes>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/services" element={<ServicesSection />} />
                 {SERVICE_LANDING_PAGES.map((page) => (
@@ -330,7 +340,8 @@ export default function App() {
                 />
                 <Route path="/sitemap" element={<SitemapGeneratorSection />} />
                 <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+                </Routes>
+              </Suspense>
             </main>
             <Footer />
           </div>
