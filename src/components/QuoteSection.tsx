@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import { AlertTriangle, Camera, CheckCircle2, Loader2, Mail, MapPin, Phone, X } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
@@ -17,6 +17,7 @@ import {
   getWeb3FormsAccessKey,
   submitToWeb3Forms,
 } from "../lib/web3forms";
+import { trackEvent } from "../lib/analytics";
 
 async function downscalePhoto(file: File): Promise<QuotePhoto> {
   const objectUrl = URL.createObjectURL(file);
@@ -123,6 +124,7 @@ export function QuoteSection() {
   const [email, setEmail] = useState("");
   const [town, setTown] = useState("");
   const [photos, setPhotos] = useState<QuotePhoto[]>([]);
+  const botcheckRef = useRef<HTMLInputElement>(null);
   const [townSuggestionsOpen, setTownSuggestionsOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -133,6 +135,10 @@ export function QuoteSection() {
     emailDispatched: boolean;
     mailtoHref: string;
   } | null>(null);
+
+  useEffect(() => {
+    trackEvent("quote_view", { page_path: location.pathname });
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!routePrefill) return;
@@ -186,6 +192,18 @@ export function QuoteSection() {
       return;
     }
 
+    if (botcheckRef.current?.value) {
+      trackEvent("quote_spam_rejected", { page_path: location.pathname });
+      setErrorMsg("Unable to send your request right now. Please call Paul directly.");
+      return;
+    }
+
+    trackEvent("quote_submit_started", {
+      urgency,
+      project_type: projectType,
+      roof_type: roofType,
+      has_photos: photos.length > 0,
+    });
     setSubmitting(true);
     try {
       const res = await fetch("/api/quotes", {
@@ -204,6 +222,7 @@ export function QuoteSection() {
           email,
           town,
           photos,
+          botcheck: Boolean(botcheckRef.current?.value),
         }),
       });
       // The endpoint may not exist yet (404 HTML) — never let a bad parse
@@ -289,7 +308,21 @@ export function QuoteSection() {
         emailDispatched,
         mailtoHref: buildMailtoFallback(data.referenceId),
       });
+      trackEvent("quote_submit_success", {
+        urgency,
+        project_type: projectType,
+        roof_type: roofType,
+        email_dispatched: emailDispatched,
+        photos_count: photos.length,
+      });
+      if (!emailDispatched) {
+        trackEvent("quote_delivery_fallback", {
+          urgency,
+          project_type: projectType,
+        });
+      }
     } catch {
+      trackEvent("quote_submit_error", { urgency, project_type: projectType });
       setErrorMsg(
         `Network error sending your request. Please call Paul or send him an email instead.`
       );
@@ -387,6 +420,7 @@ export function QuoteSection() {
                   <div className="mt-5 flex flex-wrap gap-3">
                     <a
                       href={CONTACT.phoneHref}
+                      onClick={() => trackEvent("quote_confirmation_call", { urgency })}
                       className="btn-call-glow inline-flex items-center gap-2 px-5 py-2.5 min-h-10 font-display text-sm font-extrabold"
                     >
                       <Phone className="w-4 h-4 text-[#45BCFF]" />
@@ -395,6 +429,7 @@ export function QuoteSection() {
                     {!confirmation.emailDispatched && (
                       <a
                         href={confirmation.mailtoHref}
+                        onClick={() => trackEvent("quote_confirmation_email", { urgency })}
                         className="btn-quote-glow inline-flex items-center gap-2 px-5 py-2.5 min-h-10 font-display text-sm font-extrabold"
                       >
                         <Mail className="w-4 h-4" />
@@ -421,6 +456,15 @@ export function QuoteSection() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <input
+                ref={botcheckRef}
+                name="botcheck"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[10000px] h-px w-px overflow-hidden"
+              />
               <div>
                 <span className="block text-sm font-bold text-[#081A33] mb-2.5">
                   Request urgency
@@ -449,6 +493,7 @@ export function QuoteSection() {
                     onClick={() => {
                       setUrgency("emergency");
                       if (!projectType) setProjectType("Repair / Leak");
+                      trackEvent("quote_urgency_selected", { urgency: "emergency" });
                     }}
                     className={`py-2.5 px-4 min-h-11 rounded-xl text-sm font-semibold border transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       urgency === "emergency"
