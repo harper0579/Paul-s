@@ -6,6 +6,7 @@ import { NewsletterSection } from "./NewsletterSection";
 import { SecondaryServicesGrid } from "./SecondaryServicesGrid";
 import { WinterHelpCarousel } from "./WinterHelpCarousel";
 import { ServiceAreaMap } from "./ServiceAreaMap";
+import { ResponsiveImage } from "./ResponsiveImage";
 import {
   CONTACT,
   TESTIMONIALS,
@@ -45,11 +46,13 @@ export function HomePage() {
             <article className="rounded-2xl border border-[#C3D6EA] bg-white overflow-hidden shadow-sm">
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 <div className="lg:col-span-6 bg-[#050D20] overflow-hidden">
-                  <img
+                  <ResponsiveImage
                     src="/images/sunset-house-panels-clean.jpg"
                     alt="New Brunswick home with dark charcoal standing-seam metal roofing at sunset and four colour panels in front."
                     className="w-full h-full object-cover min-h-[280px]"
-                    loading="lazy"
+                    width={2096}
+                    height={1184}
+                    sizes="(min-width: 1024px) 50vw, 100vw"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -142,10 +145,12 @@ export function HomePage() {
           </div>
 
           <div className="mt-8 overflow-hidden rounded-2xl border border-[#C3D6EA] bg-[#081A33] shadow-sm">
-            <img
+            <ResponsiveImage
               src="/images/metal-vs-shingle-compare.jpg"
               alt="Side-by-side comparison showing architectural shingles and standing-seam metal roofing with key differences in lifespan, initial cost, maintenance, weather resistance, and energy efficiency."
-              loading="lazy"
+              width={2752}
+              height={1536}
+              sizes="(min-width: 1024px) 1152px, 100vw"
               referrerPolicy="no-referrer"
               className="w-full h-auto block"
             />
@@ -364,10 +369,12 @@ export function HomePage() {
           </div>
 
           <div className="lg:col-span-6 overflow-hidden rounded-2xl border border-white/15 bg-[#081A33]">
-            <img
+            <ResponsiveImage
               src="/images/pauls-gmc-truck.jpg"
               alt="Paul's Roofing GMC service truck with ladders outside a dark metal-roofed home — Serving Quispamsis, NB and surrounding areas."
-              loading="lazy"
+              width={2576}
+              height={976}
+              sizes="(min-width: 1024px) 50vw, 100vw"
               referrerPolicy="no-referrer"
               className="w-full h-auto block"
             />

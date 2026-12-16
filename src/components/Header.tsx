@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { ResponsiveImage } from "./ResponsiveImage";
 import { Menu, X } from "lucide-react";
 import { trackEvent } from "../lib/analytics";
 
@@ -98,10 +99,13 @@ export function Header() {
           onClick={() => setMobileOpen(false)}
           className="px-3 sm:px-4 lg:px-6 flex items-center min-w-0 lg:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#45BCFF]"
         >
-          <img
+          <ResponsiveImage
             src="/images/logo-clean.png"
             alt="Paul's Roofing"
             className="h-12 sm:h-14 w-auto object-contain"
+            width={512}
+            height={511}
+            sizes="96px"
           />
         </Link>
 

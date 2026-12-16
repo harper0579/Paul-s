@@ -39,6 +39,7 @@ import { SITE_ORIGIN } from "../lib/siteOrigin";
 import { getBlogTakeaway } from "../data/blogTakeawayData";
 import { CONTACT } from "../data/siteContent";
 import { subscribeToNewsletter } from "../lib/newsletter";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 const PAGE_SIZE = 9;
 
@@ -245,11 +246,16 @@ function ArticleDetailView({ article }: { article: Article }) {
 
       {article.image && (
         <div className="w-full md:max-w-7xl md:mx-auto md:px-6 mb-6 md:mb-8">
-          <img
+          <div className="relative aspect-[16/9] overflow-hidden rounded-none md:rounded-2xl border md:border-[#C3D6EA] shadow-sm bg-[#081A33]">
+          <ResponsiveImage
             src={article.image}
             alt={article.title}
-            className="w-full h-auto block rounded-none md:rounded-2xl border md:border-[#C3D6EA] shadow-sm"
+            width={1024}
+            height={572}
+            sizes="(min-width: 1280px) 1216px, 100vw"
+            className="absolute inset-0 w-full h-full object-cover block"
           />
+          </div>
         </div>
       )}
 
@@ -1289,10 +1295,12 @@ export function BlogSection() {
                       <div>
                         {article.image && (
                           <Link to={`/blog/${article.id}`} className="block w-full overflow-hidden bg-[#081A33]">
-                            <img
+                            <ResponsiveImage
                               src={article.image}
                               alt={article.title}
-                              loading="lazy"
+                              width={1024}
+                              height={572}
+                              sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                               className="w-full h-auto block"
                             />
                           </Link>

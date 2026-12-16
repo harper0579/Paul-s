@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Clock, Compass, Globe, Mail, MapPin, Phone, PhoneCall } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
 import { trackEvent } from "../lib/analytics";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 export function Footer() {
   return (
@@ -9,7 +10,7 @@ export function Footer() {
         {/* Full-width background graphic */}
         <div
           className="absolute inset-0 bg-cover bg-right bg-no-repeat pointer-events-none"
-          style={{ backgroundImage: "url('/images/footer-bg.webp')" }}
+          style={{ backgroundImage: "url('/images/optimized/footer-bg-1600.webp')" }}
           aria-hidden="true"
         />
 
@@ -25,10 +26,12 @@ export function Footer() {
             {/* Column 1: Brand */}
             <div className="lg:col-span-4">
               <Link to="/" className="inline-block group mb-3">
-                <img
+                <ResponsiveImage
                   src="/images/logo-badge.png"
                   alt="Paul's Roofing — Atlantic Canada's Trusted Roofing Experts official emblem"
-                  loading="lazy"
+                  width={1932}
+                  height={560}
+                  sizes="(min-width: 640px) 224px, 192px"
                   referrerPolicy="no-referrer"
                   className="w-48 sm:w-56 h-auto block drop-shadow-[0_0_18px_rgba(69,188,255,0.45)] group-hover:scale-105 transition-transform duration-200"
                 />

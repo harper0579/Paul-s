@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 export const WINTER_SLIDES = [
   {
@@ -107,17 +108,23 @@ export function WinterHelpCarousel({ activeIndex, setActiveIndex }: WinterHelpCa
 
         {slide.isExternal ? (
           <a href={slide.link} className="block w-full">
-            <img
+            <ResponsiveImage
               src={slide.image}
               alt={slide.alt}
+              width={1024}
+              height={572}
+              sizes="(min-width: 1024px) 1024px, 100vw"
               className="w-full h-auto block"
             />
           </a>
         ) : (
           <Link to={slide.link} className="block w-full">
-            <img
+            <ResponsiveImage
               src={slide.image}
               alt={slide.alt}
+              width={1024}
+              height={572}
+              sizes="(min-width: 1024px) 1024px, 100vw"
               className="w-full h-auto block"
             />
           </Link>

@@ -1,16 +1,21 @@
 import { Link } from "react-router-dom";
 import { Phone, Mail } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 export function Hero() {
   return (
     <section className="relative flex flex-col justify-end overflow-hidden min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] max-h-[820px] bg-[#050D20] text-white">
       {/* Background image with object-cover */}
       <div className="absolute inset-0 z-0">
-        <img
+        <ResponsiveImage
           src="/images/hero-winter-bridge.jpg"
           alt="Paul's Roofing winter banner featuring the snowy Damascus covered bridge in New Brunswick at sunset."
           className="w-full h-full object-cover object-center"
+          width={1920}
+          height={865}
+          sizes="100vw"
+          priority
           fetchPriority="high"
           referrerPolicy="no-referrer"
         />

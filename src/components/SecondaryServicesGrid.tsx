@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Check, Home, ShieldCheck, Wrench } from "lucide-react";
 import { CONTACT, SECONDARY_SERVICES } from "../data/siteContent";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 interface SecondaryServicesGridProps {
   variant: "home" | "services";
@@ -31,10 +32,12 @@ function ServiceImage({
           </span>
         </div>
       ) : (
-        <img
+        <ResponsiveImage
           src={src}
           alt={alt}
-          loading="lazy"
+          width={2048}
+          height={2048}
+          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className="w-full h-full object-cover block"
