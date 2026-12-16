@@ -35,6 +35,7 @@ import {
   type Article,
   type TextSegment,
 } from "../data/articles";
+import { SITE_ORIGIN } from "../lib/siteOrigin";
 import { getBlogTakeaway } from "../data/blogTakeawayData";
 import { CONTACT } from "../data/siteContent";
 import { subscribeToNewsletter } from "../lib/newsletter";
@@ -106,7 +107,7 @@ function formatArticleDate(iso: string): string {
 }
 
 function getGuideUrl(articleId: string): string {
-  if (typeof window === "undefined") return `https://www.paulroofs.com/blog/${articleId}`;
+  if (typeof window === "undefined") return `${SITE_ORIGIN}/blog/${articleId}`;
   return `${window.location.origin}/blog/${articleId}`;
 }
 

@@ -25,6 +25,7 @@ import { Footer } from "./components/Footer";
 import { ARTICLES } from "./data/articles";
 import { ALL_LANDING_PAGES, AREA_LANDING_PAGES, SERVICE_LANDING_PAGES } from "./data/landingPages";
 import { LandingPage } from "./components/LandingPage";
+import { SITE_ORIGIN } from "./lib/siteOrigin";
 
 const MAPS_API_KEY =
   (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || "";
@@ -82,7 +83,6 @@ function ScrollAndHashManager() {
   return null;
 }
 
-const SITE_ORIGIN = "https://www.paulroofs.com";
 const DEFAULT_META = {
   title: "Paul's Roofing | Metal & Shingle Roofing Quispamsis NB",
   description:

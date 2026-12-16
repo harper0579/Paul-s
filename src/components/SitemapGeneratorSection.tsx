@@ -4,13 +4,14 @@ import { Check, Copy, Download, ExternalLink, FileCode, Globe, Search, ShieldChe
 import { ARTICLES } from "../data/articles";
 import { SERVICE_AREAS } from "../data/siteContent";
 import { ALL_LANDING_PAGES } from "../data/landingPages";
+import { SITE_ORIGIN } from "../lib/siteOrigin";
 
 export function SitemapGeneratorSection() {
   const [copied, setCopied] = useState(false);
   const [pinged, setPinged] = useState(false);
   const [query, setQuery] = useState("");
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://paulroofs.com";
+  const origin = typeof window !== "undefined" ? window.location.origin : SITE_ORIGIN;
 
   const allUrls = useMemo(() => {
     const list: { loc: string; type: string; priority: string; changefreq: string; date?: string }[] = [

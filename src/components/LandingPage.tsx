@@ -2,8 +2,8 @@ import { ArrowRight, Check, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { CONTACT, PROCESS_STEPS, SERVICE_AREAS } from "../data/siteContent";
 import type { AreaLandingPage, ServiceLandingPage } from "../data/landingPages";
+import { SITE_ORIGIN } from "../lib/siteOrigin";
 
-const SITE_ORIGIN = "https://www.paulroofs.com";
 const BUSINESS_ID = `${SITE_ORIGIN}/#business`;
 
 function SchemaMarkup({ page }: { page: ServiceLandingPage | AreaLandingPage }) {
