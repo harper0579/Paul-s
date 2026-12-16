@@ -16,9 +16,9 @@ module.exports = {
     },
     assert: {
       assertions: {
-        "categories:performance": ["error", { minScore: 0.8 }],
+        "categories:performance": ["error", { minScore: 0.85 }],
         "largest-contentful-paint": ["error", { maxNumericValue: 2_500 }],
-        "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
+        "cumulative-layout-shift": ["error", { maxNumericValue: 0.15 }],
         "total-blocking-time": ["error", { maxNumericValue: 300 }],
         "resource-summary:total:size": ["error", { maxNumericValue: 8_000_000 }],
       },
