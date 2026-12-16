@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { trackEvent } from "../lib/analytics";
 
 const NAV_LINKS = [
   { to: "/services", label: "Services" },
@@ -126,7 +127,10 @@ export function Header() {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <NavLink
               to="/quote"
-              onClick={() => setMobileOpen(false)}
+              onClick={() => {
+                setMobileOpen(false);
+                trackEvent("quote_cta_click", { placement: "header" });
+              }}
               className={({ isActive }) =>
                 `${mobileOpen ? "hidden lg:inline-flex" : "inline-flex"} items-center justify-center px-3 sm:px-4 py-2 min-h-10 font-display text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#081A33] ${
                   isActive ? "btn-call-glow" : "btn-quote-glow"

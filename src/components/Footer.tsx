@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Clock, Compass, Globe, Mail, MapPin, Phone, PhoneCall } from "lucide-react";
 import { CONTACT } from "../data/siteContent";
+import { trackEvent } from "../lib/analytics";
 
 export function Footer() {
   return (
@@ -71,7 +72,11 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/quote" className="hover:text-white hover:underline transition-colors">
+                  <Link
+                    to="/quote"
+                    onClick={() => trackEvent("quote_cta_click", { placement: "footer" })}
+                    className="hover:text-white hover:underline transition-colors"
+                  >
                     Get a Quote
                   </Link>
                 </li>
@@ -93,6 +98,7 @@ export function Footer() {
                 <li>
                   <a
                     href={CONTACT.phoneHref}
+                    onClick={() => trackEvent("phone_click", { placement: "footer" })}
                     className="inline-flex items-center gap-2 hover:text-white hover:underline transition-colors"
                   >
                     <Phone className="w-4 h-4 text-[#45BCFF] shrink-0" />
@@ -102,6 +108,7 @@ export function Footer() {
                 <li>
                   <a
                     href={CONTACT.emailHref}
+                    onClick={() => trackEvent("email_click", { placement: "footer" })}
                     className="inline-flex items-center gap-2 hover:text-white hover:underline transition-colors"
                   >
                     <Mail className="w-4 h-4 text-[#45BCFF] shrink-0" />
