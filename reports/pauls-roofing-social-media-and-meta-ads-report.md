@@ -256,3 +256,27 @@ The simplest production design is a serverless API deployment with encrypted env
 ### How scheduling currently works
 
 With a valid token and Page ID, the studio can publish immediately. For a scheduled post, the code sends the post to Meta when the requested time is between 10 minutes and 30 days in the future. If the token is missing or the API route is not live, the studio only saves a local queue entry and cannot publish it to Facebook automatically.
+
+## Day 1 Facebook endpoint test
+
+The live endpoint is not ready to test yet. As of the latest check, both `/api/boss/auth/status` and `/api/facebook/verify` return the static React app HTML. Vercel must first deploy the `api/` functions and receive the environment variables listed above.
+
+After redeployment, use this sequence:
+
+1. Open `/api/boss/auth/status` and confirm it returns JSON with `ok: true` and `envConfigured: true`.
+2. Open the private dashboard and sign in with `BOSS_PASSWORD`.
+3. Open the social studio and click Verify Page.
+4. Confirm that the response identifies Paul’s Roofing and Page ID `61577716957565`.
+5. Review the Day 1 caption and select an approved completed-roof image. The image concept is a bright exterior photo of a completed roof on a local-style home.
+6. Use the studio’s Publish Now action only after confirming the final caption and image. This is a real public Facebook post, not a dry run.
+7. Confirm that Meta returns a post ID and that the post appears on the Paul’s Roofing Page.
+
+Day 1 caption for the test:
+
+> A roof protects more than the house. It protects the rooms, belongings, and routines inside it.
+>
+> Paul’s Roofing serves Quispamsis, Saint John, Rothesay, Hampton, Sussex, and surrounding Southern New Brunswick communities with roofing repairs, replacements, metal roofing, and emergency leak help.
+>
+> Have a roofing question? Call (506) 271-4162 or visit paulroofs.com.
+
+If the endpoint returns a 401, confirm the Boss session. If it returns a 503, confirm the server environment variables. If Meta returns an error, regenerate the Page access token with the current Pages API permissions and verify that the Page account has the `CREATE_CONTENT` task.
