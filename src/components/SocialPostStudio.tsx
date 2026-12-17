@@ -83,7 +83,6 @@ interface ScheduledPost {
   error?: string;
 }
 
-const META_CREDS_STORAGE_KEY = "pauls_meta_page_creds";
 const LOCAL_QUEUE_STORAGE_KEY = "pauls_scheduled_fb_posts";
 
 export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
@@ -95,25 +94,9 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
   const [selectedImage, setSelectedImage] = useState(GALLERY_ITEMS[0]?.src || "");
   const [pageId, setPageId] = useState(() => {
     try {
-      const saved = localStorage.getItem(META_CREDS_STORAGE_KEY);
-      return saved ? (JSON.parse(saved).pageId as string) || "" : "";
+      return localStorage.getItem("pauls-roofing-meta-page-id") || "61577716957565";
     } catch {
-      return "";
-    }
-  });
-  const [pageAccessToken, setPageAccessToken] = useState(() => {
-    try {
-      const saved = localStorage.getItem(META_CREDS_STORAGE_KEY);
-      return saved ? (JSON.parse(saved).pageAccessToken as string) || "" : "";
-    } catch {
-      return "";
-    }
-  });
-  const [rememberCreds, setRememberCreds] = useState(() => {
-    try {
-      return Boolean(localStorage.getItem(META_CREDS_STORAGE_KEY));
-    } catch {
-      return false;
+      return "61577716957565";
     }
   });
 
@@ -132,23 +115,12 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
   const [queueLoading, setQueueLoading] = useState(true);
 
   useEffect(() => {
-    if (rememberCreds && (pageId.trim() || pageAccessToken.trim())) {
-      try {
-        localStorage.setItem(
-          META_CREDS_STORAGE_KEY,
-          JSON.stringify({ pageId: pageId.trim(), pageAccessToken: pageAccessToken.trim() })
-        );
-      } catch {
-        // Ignore storage errors
-      }
-    } else if (!rememberCreds) {
-      try {
-        localStorage.removeItem(META_CREDS_STORAGE_KEY);
-      } catch {
-        // Ignore
-      }
+    try {
+      localStorage.setItem("pauls-roofing-meta-page-id", pageId.trim());
+    } catch {
+      // Ignore storage errors
     }
-  }, [rememberCreds, pageId, pageAccessToken]);
+  }, [pageId]);
 
   useEffect(() => {
     let active = true;
@@ -229,7 +201,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           pageId: pageId.trim() || undefined,
-          pageAccessToken: pageAccessToken.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -268,7 +239,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
         body: JSON.stringify({
           message: postText,
           imageUrl: selectedImage || undefined,
-          pageAccessToken: pageAccessToken.trim() || undefined,
           pageId: pageId.trim() || undefined,
         }),
       });
@@ -320,7 +290,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
           message: postText,
           imageUrl: selectedImage || undefined,
           scheduledFor,
-          pageAccessToken: pageAccessToken.trim() || undefined,
           pageId: pageId.trim() || undefined,
         }),
       });
@@ -376,7 +345,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          pageAccessToken: pageAccessToken.trim() || undefined,
           pageId: pageId.trim() || undefined,
         }),
       });
@@ -657,15 +625,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
                     Meta Graph API Credentials (For Direct Publishing)
                   </h3>
                   <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-[#2A3D57] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={rememberCreds}
-                        onChange={(e) => setRememberCreds(e.target.checked)}
-                        className="rounded border-[#C3D6EA]"
-                      />
-                      Save on this device
-                    </label>
                     <button
                       type="button"
                       disabled={verifying}
@@ -677,7 +636,14 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <p className="text-xs leading-relaxed text-[#2A3D57]">
+                  Publishing is connected server-side. The Page access token is never stored in this browser. Add
+                  <code className="mx-1 bg-white px-1 py-0.5 rounded border border-[#C3D6EA]">FB_PAGE_ID</code>
+                  and
+                  <code className="mx-1 bg-white px-1 py-0.5 rounded border border-[#C3D6EA]">FB_PAGE_ACCESS_TOKEN</code>
+                  to the Vercel project environment, then redeploy.
+                </p>
+                <div className="grid grid-cols-1 gap-3">
                   <input
                     type="text"
                     value={pageId}
@@ -686,16 +652,6 @@ export function SocialPostStudio({ embedded = false }: { embedded?: boolean }) {
                       setVerifiedPageName("");
                     }}
                     placeholder="Meta Page ID (e.g. 61577716957565)"
-                    className="w-full rounded-lg border border-[#C3D6EA] bg-white px-3.5 py-2 text-xs text-[#081A33]"
-                  />
-                  <input
-                    type="password"
-                    value={pageAccessToken}
-                    onChange={(e) => {
-                      setPageAccessToken(e.target.value);
-                      setVerifiedPageName("");
-                    }}
-                    placeholder="Meta Page Access Token"
                     className="w-full rounded-lg border border-[#C3D6EA] bg-white px-3.5 py-2 text-xs text-[#081A33]"
                   />
                 </div>
