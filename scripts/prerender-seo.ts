@@ -79,7 +79,9 @@ function getRouteMeta(routePath: string) {
 
 function replaceMeta(html: string, selector: string, value: string): string {
   const escapedValue = escapeHtml(value);
-  const pattern = new RegExp(`(<meta\\s+${selector}\\s+content=)["'][^"']*["']`, "i");
+  // Metadata attributes are emitted with double quotes. Do not exclude apostrophes
+  // from the value: the business name is "Paul's Roofing".
+  const pattern = new RegExp(`(<meta\\s+${selector}\\s+content=)"[^"]*"`, "i");
   return html.replace(pattern, `$1"${escapedValue}"`);
 }
 
@@ -154,6 +156,22 @@ for (const routePath of uniqueRoutes) {
   const outputDir = path.join(DIST_DIR, routePath.slice(1));
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, "index.html"), buildHtml(baseHtml, routePath));
+}
+
+const malformedSocialTitle = /"\s*s Roofing \| Metal &(?:amp;)? Shingle Roofing Quispamsis NB"/i;
+const generatedHtml = uniqueRoutes.map((routePath) => {
+  const filePath = routePath === "/"
+    ? BASE_HTML_PATH
+    : path.join(DIST_DIR, routePath.slice(1), "index.html");
+  return { routePath, html: fs.readFileSync(filePath, "utf8") };
+});
+
+const invalidRoutes = generatedHtml
+  .filter(({ html }) => malformedSocialTitle.test(html))
+  .map(({ routePath }) => routePath);
+
+if (invalidRoutes.length > 0) {
+  throw new Error(`Malformed OG/Twitter title metadata found in: ${invalidRoutes.join(", ")}`);
 }
 
 console.log(`Prerendered SEO metadata for ${uniqueRoutes.length} public routes.`);
